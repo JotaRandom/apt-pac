@@ -71,6 +71,9 @@ That's it! This will build and install the package, dependencies, and all docume
 | `apt rdepends <pkg>` | Show reverse dependencies | `pactree -r` |
 | `apt policy <pkg>` | Show version info | `pacman -Si` |
 
+When searching AUR repositories, search terms must contain at least two characters.
+If the AUR RPC reports too many matches, refine the search term to narrow the results.
+
 ## Configuration
 
 You can customize behavior with TOML config files:

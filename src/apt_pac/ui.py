@@ -612,6 +612,13 @@ def show_help():
     console.print(text)
     console.print(f"[bold]{_('Most used commands:')}[/bold]")
     console.print(Padding(table, (0, 0, 0, 2)))
+    console.print(
+        _(
+            "AUR search terms must contain at least two characters. "
+            "If the RPC reports too many results, refine the search term."
+        ),
+        style="dim",
+    )
     footer_style = "dim" if is_linux_console(console) else "italic grey70"
     console.print(
         f"\n[{footer_style}]{_('This APT has Super Pacman Powers.')}[/{footer_style}]"

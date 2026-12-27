@@ -74,6 +74,7 @@ class CyclicDependencyError(Exception):
 AUR_RPC_URL = "https://aur.archlinux.org/rpc/v5/"
 AUR_INFO_BATCH_SIZE = 200
 AUR_MAX_SEARCH_RESULTS = 5000
+AUR_INFO_URI_LIMIT = 4000
 _last_rpc_error: str | None = None
 CACHE_FILE = (
     Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
@@ -183,6 +184,33 @@ def search_aur(query: str) -> list[dict]:
     return []
 
 
+def _aur_info_batches(package_names: list[str]) -> list[list[str]]:
+    batches = []
+    current = []
+
+    for package_name in package_names:
+        candidate = current + [package_name]
+        candidate_params = [("arg[]", name) for name in candidate]
+        candidate_uri = (
+            f"{AUR_RPC_URL}info?"
+            f"{urllib.parse.urlencode(candidate_params)}"
+        )
+        if current and len(candidate_uri) > AUR_INFO_URI_LIMIT:
+            batches.append(current)
+            current = [package_name]
+        else:
+            current = candidate
+
+        if len(current) >= AUR_INFO_BATCH_SIZE:
+            batches.append(current)
+            current = []
+
+    if current:
+        batches.append(current)
+
+    return batches
+
+
 def get_aur_info(package_names: list[str]) -> list[dict]:
     global _last_rpc_error
     _last_rpc_error = None
@@ -199,8 +227,7 @@ def get_aur_info(package_names: list[str]) -> list[dict]:
 
     results = []
     had_error = False
-    for i in range(0, len(unique_names), AUR_INFO_BATCH_SIZE):
-        batch = unique_names[i : i + AUR_INFO_BATCH_SIZE]
+    for batch in _aur_info_batches(unique_names):
         params = [("arg[]", package_name) for package_name in batch]
         query_string = urllib.parse.urlencode(params)
         url = f"{AUR_RPC_URL}info?{query_string}"

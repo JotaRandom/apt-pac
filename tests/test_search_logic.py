@@ -77,6 +77,17 @@ class TestSearchLogic(unittest.TestCase):
         self.assertLessEqual(first_request.full_url.count("arg%5B%5D"), 200)
         self.assertLessEqual(second_request.full_url.count("arg%5B%5D"), 200)
 
+    def test_aur_info_batches_respect_uri_limit(self):
+        batches = aur._aur_info_batches(
+            ["p" * 100] * 50
+        )
+
+        self.assertGreater(len(batches), 1)
+        for batch in batches:
+            params = [("arg[]", name) for name in batch]
+            uri = f"{aur.AUR_RPC_URL}info?{aur.urllib.parse.urlencode(params)}"
+            self.assertLessEqual(len(uri), aur.AUR_INFO_URI_LIMIT)
+
     @patch("apt_pac.aur._set_cached")
     @patch("apt_pac.aur._get_cached", return_value=None)
     @patch("urllib.request.urlopen")
