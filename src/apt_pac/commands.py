@@ -3156,6 +3156,11 @@ def _cmd_search_show(apt_cmd, extra_args, only_official, only_aur) -> None:
                 matches = aur.search_aur(query)
             if matches:
                 format_aur_search_results(matches)
+            elif aur._last_rpc_error:
+                print_error(
+                    f"[bold red]{_('E:')}[/bold red] "
+                    f"{escape(_(aur._last_rpc_error))}"
+                )
 
     if apt_cmd == "show":
         queries = [arg for arg in extra_args if not arg.startswith("-")]

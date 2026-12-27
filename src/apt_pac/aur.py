@@ -73,6 +73,7 @@ class CyclicDependencyError(Exception):
 
 AUR_RPC_URL = "https://aur.archlinux.org/rpc/v5/"
 AUR_INFO_BATCH_SIZE = 200
+AUR_MAX_SEARCH_RESULTS = 5000
 _last_rpc_error: str | None = None
 CACHE_FILE = (
     Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
@@ -143,6 +144,7 @@ def search_aur(query: str) -> list[dict]:
     _last_rpc_error = None
     try:
         if len(query.strip()) < 2:
+            _last_rpc_error = "AUR search terms must be at least two characters."
             return []
 
         safe_query = urllib.parse.quote(query.strip(), safe="")
@@ -164,6 +166,11 @@ def search_aur(query: str) -> list[dict]:
             data = json.loads(response.read().decode("utf-8"))
 
             if data.get("type") == "search" and "results" in data:
+                if data.get("resultcount", 0) >= AUR_MAX_SEARCH_RESULTS:
+                    _last_rpc_error = (
+                        "AUR search returned too many results; refine your search."
+                    )
+                    return []
                 results = data["results"]
                 _set_cached(cache_key, results)
                 return results

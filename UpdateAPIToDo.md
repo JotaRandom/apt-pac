@@ -51,8 +51,9 @@ Fuentes consultadas:
 
 ### P2 - Limites y carga
 
-- [ ] Documentar y manejar el limite de aproximadamente 5000 resultados de busqueda;
-      pedir al usuario que refine consultas que puedan excederlo.
+- [x] Manejar el limite de 5000 resultados de busqueda y pedir al usuario que refine
+      consultas que puedan excederlo.
+- [ ] Documentar en la ayuda/comandos el limite y el comportamiento de refinamiento.
 - [ ] Revisar el tamaño real de URI frente al limite del servidor y usar lotes menores
       si las pruebas muestran que 200 no cabe de forma segura en todos los casos.
 - [ ] En operaciones masivas repetidas, evaluar los archivos de metadatos AUR

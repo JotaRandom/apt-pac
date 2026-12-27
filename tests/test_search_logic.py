@@ -106,6 +106,34 @@ class TestSearchLogic(unittest.TestCase):
     @patch("apt_pac.aur._set_cached")
     @patch("apt_pac.aur._get_cached", return_value=None)
     @patch("urllib.request.urlopen")
+    def test_aur_rpc_too_many_results(
+        self, mock_urlopen, mock_get_cached, mock_set_cached
+    ):
+        import json
+
+        mock_response = MagicMock()
+        mock_response.status = 200
+        mock_response.read.return_value = json.dumps(
+            {
+                "version": 5,
+                "type": "search",
+                "resultcount": 5000,
+                "results": [],
+            }
+        ).encode("utf-8")
+        mock_response.__enter__.return_value = mock_response
+        mock_urlopen.return_value = mock_response
+
+        self.assertEqual(aur.search_aur("py"), [])
+        self.assertEqual(
+            aur._last_rpc_error,
+            "AUR search returned too many results; refine your search.",
+        )
+        mock_set_cached.assert_not_called()
+
+    @patch("apt_pac.aur._set_cached")
+    @patch("apt_pac.aur._get_cached", return_value=None)
+    @patch("urllib.request.urlopen")
     def test_aur_rpc_live(self, mock_urlopen, mock_get_cached, mock_set_cached):
         """Test AUR RPC search parsing offline with mocked response."""
         import json
