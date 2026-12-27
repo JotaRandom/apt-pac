@@ -40,13 +40,14 @@ Fuentes consultadas:
 
 - [x] Canonicalizar `get_aur_info()` a `/rpc/v5/info?arg[]=...` sin `v` ni `type`,
       conservando `arg[]` correctamente codificado.
-- [ ] Definir el lote de `get_aur_info()` y dividir automaticamente por lotes seguros
+- [x] Definir el lote de `get_aur_info()` y dividir automaticamente por lotes seguros
       (objetivo inicial: 200 paquetes o menos), en lugar de depender de cada llamador.
 - [x] Usar `urllib.parse.quote(query, safe="")` para el segmento de busqueda.
 - [x] Rechazar consultas de busqueda de menos de dos caracteres antes de llamar a la
       RPC, ya que la API exige al menos dos caracteres.
-- [ ] Evitar falsos fallos ante errores RPC: distinguir respuestas `error` de
-      respuestas validas vacias y conservar el mensaje del servidor cuando sea util.
+- [x] Evitar falsos fallos ante errores RPC: distinguir respuestas `error` de
+      respuestas validas vacias y conservar el ultimo mensaje del servidor en
+      `aur._last_rpc_error`; los errores no se almacenan en caché.
 
 ### P2 - Limites y carga
 

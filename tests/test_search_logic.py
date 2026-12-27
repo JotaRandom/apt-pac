@@ -47,6 +47,65 @@ class TestSearchLogic(unittest.TestCase):
     @patch("apt_pac.aur._set_cached")
     @patch("apt_pac.aur._get_cached", return_value=None)
     @patch("urllib.request.urlopen")
+    def test_aur_info_batches_large_requests(
+        self, mock_urlopen, mock_get_cached, mock_set_cached
+    ):
+        import json
+
+        def make_response(batch_number):
+            mock_response = MagicMock()
+            mock_response.status = 200
+            mock_response.read.return_value = json.dumps(
+                {
+                    "version": 5,
+                    "type": "multiinfo",
+                    "resultcount": 1,
+                    "results": [{"Name": f"batch-{batch_number}"}],
+                }
+            ).encode("utf-8")
+            mock_response.__enter__.return_value = mock_response
+            return mock_response
+
+        mock_urlopen.side_effect = [make_response(1), make_response(2)]
+
+        results = aur.get_aur_info([f"package-{i}" for i in range(201)])
+
+        self.assertEqual(mock_urlopen.call_count, 2)
+        self.assertEqual(results, [{"Name": "batch-1"}, {"Name": "batch-2"}])
+        first_request = mock_urlopen.call_args_list[0].args[0]
+        second_request = mock_urlopen.call_args_list[1].args[0]
+        self.assertLessEqual(first_request.full_url.count("arg%5B%5D"), 200)
+        self.assertLessEqual(second_request.full_url.count("arg%5B%5D"), 200)
+
+    @patch("apt_pac.aur._set_cached")
+    @patch("apt_pac.aur._get_cached", return_value=None)
+    @patch("urllib.request.urlopen")
+    def test_aur_rpc_error_is_not_cached(
+        self, mock_urlopen, mock_get_cached, mock_set_cached
+    ):
+        import json
+
+        mock_response = MagicMock()
+        mock_response.status = 200
+        mock_response.read.return_value = json.dumps(
+            {
+                "version": 5,
+                "type": "error",
+                "resultcount": 0,
+                "results": [],
+                "error": "Incorrect by field specified.",
+            }
+        ).encode("utf-8")
+        mock_response.__enter__.return_value = mock_response
+        mock_urlopen.return_value = mock_response
+
+        self.assertEqual(aur.search_aur("ab"), [])
+        self.assertEqual(aur._last_rpc_error, "Incorrect by field specified.")
+        mock_set_cached.assert_not_called()
+
+    @patch("apt_pac.aur._set_cached")
+    @patch("apt_pac.aur._get_cached", return_value=None)
+    @patch("urllib.request.urlopen")
     def test_aur_rpc_live(self, mock_urlopen, mock_get_cached, mock_set_cached):
         """Test AUR RPC search parsing offline with mocked response."""
         import json

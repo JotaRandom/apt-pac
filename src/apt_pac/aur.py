@@ -72,6 +72,8 @@ class CyclicDependencyError(Exception):
 
 
 AUR_RPC_URL = "https://aur.archlinux.org/rpc/v5/"
+AUR_INFO_BATCH_SIZE = 200
+_last_rpc_error: str | None = None
 CACHE_FILE = (
     Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
     / "apt-pac"
@@ -137,6 +139,8 @@ def _set_cached(key: str, data: list[dict]):
 
 
 def search_aur(query: str) -> list[dict]:
+    global _last_rpc_error
+    _last_rpc_error = None
     try:
         if len(query.strip()) < 2:
             return []
@@ -163,6 +167,8 @@ def search_aur(query: str) -> list[dict]:
                 results = data["results"]
                 _set_cached(cache_key, results)
                 return results
+            if data.get("type") == "error":
+                _last_rpc_error = data.get("error") or "AUR RPC search error"
 
     except Exception:
         return []
@@ -171,43 +177,51 @@ def search_aur(query: str) -> list[dict]:
 
 
 def get_aur_info(package_names: list[str]) -> list[dict]:
+    global _last_rpc_error
+    _last_rpc_error = None
     if not package_names:
         return []
 
-    params = []
-    for p in package_names:
-        params.append(("arg[]", p))
-
-    query_string = urllib.parse.urlencode(params)
-
-    sorted_names = ",".join(sorted(package_names))
+    unique_names = list(dict.fromkeys(package_names))
+    sorted_names = ",".join(sorted(unique_names))
     cache_key = f"info:{sorted_names}"
 
     cached = _get_cached(cache_key)
     if cached is not None:
         return cached
 
-    url = f"{AUR_RPC_URL}info?{query_string}"
+    results = []
+    had_error = False
+    for i in range(0, len(unique_names), AUR_INFO_BATCH_SIZE):
+        batch = unique_names[i : i + AUR_INFO_BATCH_SIZE]
+        params = [("arg[]", package_name) for package_name in batch]
+        query_string = urllib.parse.urlencode(params)
+        url = f"{AUR_RPC_URL}info?{query_string}"
 
-    try:
-        req = urllib.request.Request(url)
-        req.add_header("User-Agent", f"apt-pac/{__version__}")
+        try:
+            req = urllib.request.Request(url)
+            req.add_header("User-Agent", f"apt-pac/{__version__}")
 
-        with urllib.request.urlopen(req, timeout=10) as response:
-            if response.status != 200:
-                return []
+            with urllib.request.urlopen(req, timeout=10) as response:
+                if response.status != 200:
+                    had_error = True
+                    continue
 
-            data = json.loads(response.read().decode("utf-8"))
+                data = json.loads(response.read().decode("utf-8"))
 
-            if data.get("type") == "multiinfo" and "results" in data:
-                results = data["results"]
-                _set_cached(cache_key, results)
-                return results
+                if data.get("type") == "multiinfo" and "results" in data:
+                    results.extend(data["results"])
+                elif data.get("type") == "error":
+                    had_error = True
+                    _last_rpc_error = data.get("error") or "AUR RPC info error"
 
-    except Exception:
-        return []
+        except Exception:
+            had_error = True
+            continue
 
-    return []
+    if not had_error:
+        _set_cached(cache_key, results)
+    return results
 
 
 def is_installed(package: str) -> bool:
