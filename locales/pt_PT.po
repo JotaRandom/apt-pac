@@ -1069,6 +1069,24 @@ msgstr ""
 msgid "Config dir:"
 msgstr ""
 
+#: src/apt_pac/ui.py
+msgid ""
+"AUR search terms must contain at least two characters. If the RPC reports "
+"too many results, refine the search term."
+msgstr ""
+
+#: src/apt_pac/aur.py
+msgid "AUR search terms must be at least two characters."
+msgstr ""
+
+#: src/apt_pac/aur.py
+msgid "AUR search returned too many results; refine your search."
+msgstr ""
+
+#: src/apt_pac/aur.py
+msgid "AUR RPC search error"
+msgstr ""
+
 #: src/apt_pac/commands.py:3576
 msgid "Cache dir:"
 msgstr ""

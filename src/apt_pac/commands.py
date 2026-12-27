@@ -3101,7 +3101,7 @@ def _cmd_edit_sources() -> None:
         sys.exit(1)
 
 
-def _cmd_search_show(apt_cmd, extra_args, only_official, only_aur) -> None:
+def _cmd_search_show(apt_cmd, extra_args, only_official, only_aur, aur_by=None) -> None:
     config = get_config()
     show_output = config.get("ui", "show_output", "apt-pac")
 
@@ -3153,7 +3153,11 @@ def _cmd_search_show(apt_cmd, extra_args, only_official, only_aur) -> None:
             with ui.status(
                 f"[magenta]{_('Searching AUR...')}[/magenta]", spinner="dots"
             ):
-                matches = aur.search_aur(query)
+                matches = (
+                    aur.search_aur(query, by=aur_by)
+                    if aur_by
+                    else aur.search_aur(query)
+                )
             if matches:
                 format_aur_search_results(matches)
             elif aur._last_rpc_error:
@@ -3161,6 +3165,13 @@ def _cmd_search_show(apt_cmd, extra_args, only_official, only_aur) -> None:
                     f"[bold red]{_('E:')}[/bold red] "
                     f"{escape(_(aur._last_rpc_error))}"
                 )
+            else:
+                suggestions = aur.suggest_aur(query)
+                if suggestions:
+                    console.print(
+                        f"[info]{_('Did you mean:')}[/info] "
+                        f"[bold white]{escape(', '.join(suggestions[:5]))}[/bold white]"
+                    )
 
     if apt_cmd == "show":
         queries = [arg for arg in extra_args if not arg.startswith("-")]
@@ -3564,6 +3575,12 @@ def execute_command(apt_cmd, extra_args):
         only_aur = True
         extra_args.remove("--aur-only")
 
+    aur_by = None
+    for arg in list(extra_args):
+        if arg.startswith("--aur-by="):
+            aur_by = arg.split("=", 1)[1]
+            extra_args.remove(arg)
+
     # Apply config verbosity if not overridden
     config_verbosity = config.get("ui", "verbosity", 1)
     if quiet_level == 0 and not verbose:
@@ -3844,7 +3861,7 @@ def execute_command(apt_cmd, extra_args):
         resolved_cmd = pacman_cmd
 
     if apt_cmd in ["search", "show"]:
-        _cmd_search_show(apt_cmd, extra_args, only_official, only_aur)
+        _cmd_search_show(apt_cmd, extra_args, only_official, only_aur, aur_by)
         return
 
     show_output_mode = config.get("ui", "show_output", "apt-pac")

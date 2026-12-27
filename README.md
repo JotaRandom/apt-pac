@@ -73,6 +73,9 @@ That's it! This will build and install the package, dependencies, and all docume
 
 When searching AUR repositories, search terms must contain at least two characters.
 If the AUR RPC reports too many matches, refine the search term to narrow the results.
+An optional AUR search field can be selected with `--aur-by=<field>`; supported fields
+include `name`, `name-desc`, `keywords`, `groups`, `comaintainers`, dependencies,
+provides, conflicts, replaces, and maintainer-related searches.
 
 ## Configuration
 

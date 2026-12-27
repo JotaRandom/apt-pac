@@ -127,6 +127,14 @@ Searches the package database for packages whose names or descriptions match the
 Use \fB--aur\fR to search only the AUR.
 .br
 Use \fB--official\fR to search only official repositories.
+.br
+Use \fB--aur\-by=\fIFIELD\fR to select an AUR search field, such as
+\fIname\fR, \fIname-desc\fR, \fIkeywords\fR, \fIgroups\fR,
+\fIcomaintainers\fR, \fIdepends\fR, \fIprovides\fR, \fIconflicts\fR,
+\fIreplaces\fR, or a maintainer/submitter field.
+.br
+AUR search terms must contain at least two characters. If the AUR RPC reports
+too many results, refine the search term.
 
 .TP
 .B show \fIPACKAGE\fR

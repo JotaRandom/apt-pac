@@ -140,22 +140,45 @@ def _set_cached(key: str, data: list[dict]):
     _save_cache(cache)
 
 
-def search_aur(query: str) -> list[dict]:
+AUR_SEARCH_FIELDS = {
+    "name",
+    "name-desc",
+    "depends",
+    "checkdepends",
+    "optdepends",
+    "makedepends",
+    "maintainer",
+    "submitter",
+    "provides",
+    "conflicts",
+    "replaces",
+    "keywords",
+    "groups",
+    "comaintainers",
+}
+
+
+def search_aur(query: str, by: str | None = None) -> list[dict]:
     global _last_rpc_error
     _last_rpc_error = None
     try:
         if len(query.strip()) < 2:
             _last_rpc_error = "AUR search terms must be at least two characters."
             return []
+        if by is not None and by not in AUR_SEARCH_FIELDS:
+            _last_rpc_error = f"Invalid AUR search field: {by}"
+            return []
 
         safe_query = urllib.parse.quote(query.strip(), safe="")
-        cache_key = f"search:{safe_query}"
+        cache_key = f"search:{by or 'name-desc'}:{safe_query}"
 
         cached = _get_cached(cache_key)
         if cached is not None:
             return cached
 
         url = f"{AUR_RPC_URL}search/{safe_query}"
+        if by:
+            url += f"?by={urllib.parse.quote(by, safe='')}"
 
         req = urllib.request.Request(url)
         req.add_header("User-Agent", f"apt-pac/{__version__}")
@@ -182,6 +205,32 @@ def search_aur(query: str) -> list[dict]:
         return []
 
     return []
+
+
+def _aur_suggestions(term: str, endpoint: str) -> list[str]:
+    if len(term.strip()) < 2:
+        return []
+
+    safe_term = urllib.parse.quote(term.strip(), safe="")
+    url = f"{AUR_RPC_URL}{endpoint}/{safe_term}"
+    try:
+        req = urllib.request.Request(url)
+        req.add_header("User-Agent", f"apt-pac/{__version__}")
+        with urllib.request.urlopen(req, timeout=10) as response:
+            if response.status != 200:
+                return []
+            data = json.loads(response.read().decode("utf-8"))
+            return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
+def suggest_aur(term: str) -> list[str]:
+    return _aur_suggestions(term, "suggest")
+
+
+def suggest_pkgbase(term: str) -> list[str]:
+    return _aur_suggestions(term, "suggest-pkgbase")
 
 
 def _aur_info_batches(package_names: list[str]) -> list[list[str]]:

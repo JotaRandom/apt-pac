@@ -19,6 +19,43 @@ class TestSearchLogic(unittest.TestCase):
     @patch("apt_pac.aur._set_cached")
     @patch("apt_pac.aur._get_cached", return_value=None)
     @patch("urllib.request.urlopen")
+    def test_aur_search_by_field(
+        self, mock_urlopen, mock_get_cached, mock_set_cached
+    ):
+        import json
+
+        mock_response = MagicMock()
+        mock_response.status = 200
+        mock_response.read.return_value = json.dumps(
+            {
+                "version": 5,
+                "type": "search",
+                "resultcount": 0,
+                "results": [],
+            }
+        ).encode("utf-8")
+        mock_response.__enter__.return_value = mock_response
+        mock_urlopen.return_value = mock_response
+
+        self.assertEqual(aur.search_aur("python", by="keywords"), [])
+        request = mock_urlopen.call_args.args[0]
+        self.assertIn("/rpc/v5/search/python?by=keywords", request.full_url)
+
+    @patch("urllib.request.urlopen")
+    def test_aur_suggestions(self, mock_urlopen):
+        mock_response = MagicMock()
+        mock_response.status = 200
+        mock_response.read.return_value = b'["yay", "yazi"]'
+        mock_response.__enter__.return_value = mock_response
+        mock_urlopen.return_value = mock_response
+
+        self.assertEqual(aur.suggest_aur("ya"), ["yay", "yazi"])
+        request = mock_urlopen.call_args.args[0]
+        self.assertIn("/rpc/v5/suggest/ya", request.full_url)
+
+    @patch("apt_pac.aur._set_cached")
+    @patch("apt_pac.aur._get_cached", return_value=None)
+    @patch("urllib.request.urlopen")
     def test_aur_info_uses_canonical_v5_query(
         self, mock_urlopen, mock_get_cached, mock_set_cached
     ):
