@@ -138,7 +138,10 @@ def _set_cached(key: str, data: list[dict]):
 
 def search_aur(query: str) -> list[dict]:
     try:
-        safe_query = urllib.parse.quote(query)
+        if len(query.strip()) < 2:
+            return []
+
+        safe_query = urllib.parse.quote(query.strip(), safe="")
         cache_key = f"search:{safe_query}"
 
         cached = _get_cached(cache_key)
@@ -171,7 +174,7 @@ def get_aur_info(package_names: list[str]) -> list[dict]:
     if not package_names:
         return []
 
-    params = [("v", "5"), ("type", "info")]
+    params = []
     for p in package_names:
         params.append(("arg[]", p))
 

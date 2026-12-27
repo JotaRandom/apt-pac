@@ -11,6 +11,39 @@ import apt_pac.commands as commands
 
 
 class TestSearchLogic(unittest.TestCase):
+    @patch("urllib.request.urlopen")
+    def test_aur_rpc_rejects_short_search_without_request(self, mock_urlopen):
+        self.assertEqual(aur.search_aur("a"), [])
+        mock_urlopen.assert_not_called()
+
+    @patch("apt_pac.aur._set_cached")
+    @patch("apt_pac.aur._get_cached", return_value=None)
+    @patch("urllib.request.urlopen")
+    def test_aur_info_uses_canonical_v5_query(
+        self, mock_urlopen, mock_get_cached, mock_set_cached
+    ):
+        import json
+
+        mock_response = MagicMock()
+        mock_response.status = 200
+        mock_response.read.return_value = json.dumps(
+            {
+                "version": 5,
+                "type": "multiinfo",
+                "resultcount": 1,
+                "results": [{"Name": "yay"}],
+            }
+        ).encode("utf-8")
+        mock_response.__enter__.return_value = mock_response
+        mock_urlopen.return_value = mock_response
+
+        self.assertEqual(aur.get_aur_info(["yay"]), [{"Name": "yay"}])
+        request = mock_urlopen.call_args.args[0]
+        self.assertIn("/rpc/v5/info?", request.full_url)
+        self.assertIn("arg%5B%5D=yay", request.full_url)
+        self.assertNotIn("type=info", request.full_url)
+        self.assertNotIn("v=5", request.full_url)
+
     @patch("apt_pac.aur._set_cached")
     @patch("apt_pac.aur._get_cached", return_value=None)
     @patch("urllib.request.urlopen")
