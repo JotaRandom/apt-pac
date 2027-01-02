@@ -9,7 +9,10 @@ import tarfile
 import time
 import urllib.parse
 import urllib.request
+from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from rich.markup import escape
 
@@ -69,6 +72,286 @@ class CyclicDependencyError(Exception):
         sep = " -> " if ui.is_linux_console(ui.console) else " → "
         cycle_str = sep.join(cycle_path)
         super().__init__(f"Dependency cycle detected: {cycle_str}")
+
+
+@dataclass(frozen=True)
+class AurConflict:
+    package: str
+    target: str
+    constraint: str
+    scope: Literal["queue", "official", "installed"]
+    reverse: bool = False
+
+
+class PackageConflictError(Exception):
+    """Raised when conflicting packages are detected in an AUR transaction."""
+
+    def __init__(self, conflicts: list[AurConflict]):
+        self.conflicts = conflicts
+        summary = ", ".join(f"{c.package} <-> {c.target}" for c in conflicts)
+        super().__init__(f"Package conflicts detected: {summary}")
+
+
+_DEP_SPEC_RE = re.compile(r"^([^<>=]+?)(?:(>=|<=|=|>|<)(.+))?$")
+
+
+def parse_dep_spec(spec: str) -> tuple[str, str | None, str | None]:
+    """Parse a pacman dependency/conflict/provides specifier."""
+    raw = str(spec).strip()
+    if not raw:
+        return "", None, None
+    m = _DEP_SPEC_RE.match(raw)
+    if not m:
+        return raw, None, None
+    name = m.group(1).strip()
+    op = m.group(2)
+    ver = m.group(3).strip() if m.group(3) else None
+    return name, op, ver
+
+
+def satisfies_constraint(
+    pkg_version: str, op: str | None, req_version: str | None
+) -> bool:
+    """Return True if pkg_version satisfies the comparison operator and req_version."""
+    if op is None or not req_version:
+        return True
+    if not pkg_version:
+        return False
+    cmp = version_compare(pkg_version, req_version)
+    if op == "=":
+        return cmp == 0
+    if op == ">=":
+        return cmp >= 0
+    if op == "<=":
+        return cmp <= 0
+    if op == ">":
+        return cmp > 0
+    if op == "<":
+        return cmp < 0
+    return False
+
+
+def _pkg_matches_conflict(
+    pkg_name: str,
+    pkg_version: str,
+    pkg_provides: Sequence[str],
+    conflict_spec: str,
+) -> bool:
+    c_name, c_op, c_ver = parse_dep_spec(conflict_spec)
+    if not c_name:
+        return False
+
+    if pkg_name == c_name:
+        return satisfies_constraint(pkg_version, c_op, c_ver)
+
+    for prov in pkg_provides or ():
+        p_name, _p_op, p_ver = parse_dep_spec(prov)
+        if p_name != c_name:
+            continue
+        if c_op is None:
+            return True
+        if p_ver and satisfies_constraint(p_ver, c_op, c_ver):
+            return True
+
+    return False
+
+
+def detect_aur_conflicts(
+    build_queue: Sequence[dict],
+    official_deps: Sequence[str] | set[str] | None = None,
+    installed_packages: Sequence | None = None,
+) -> list[AurConflict]:
+    """Detect conflicts within the AUR queue, with official deps, and with installed packages."""
+    from . import alpm_helper
+
+    conflicts: list[AurConflict] = []
+    seen: set[tuple[frozenset[str], str]] = set()
+
+    def _add(
+        package: str,
+        target: str,
+        constraint: str,
+        scope: Literal["queue", "official", "installed"],
+        reverse: bool = False,
+    ) -> None:
+        key = (frozenset({package, target}), scope)
+        if key in seen:
+            return
+        seen.add(key)
+        conflicts.append(
+            AurConflict(
+                package=package,
+                target=target,
+                constraint=constraint,
+                scope=scope,
+                reverse=reverse,
+            )
+        )
+
+    # 1. Intra-queue conflicts
+    for pkg_a in build_queue:
+        name_a = pkg_a.get("Name", "")
+        if not name_a:
+            continue
+        for c_spec in pkg_a.get("Conflicts", []) or ():
+            for pkg_b in build_queue:
+                name_b = pkg_b.get("Name", "")
+                if not name_b or name_b == name_a:
+                    continue
+                if _pkg_matches_conflict(
+                    name_b,
+                    pkg_b.get("Version", ""),
+                    pkg_b.get("Provides", []) or (),
+                    c_spec,
+                ):
+                    _add(name_a, name_b, c_spec, "queue", reverse=False)
+
+    # 2. AUR vs official dependencies
+    for dep_name in sorted(official_deps or ()):
+        try:
+            off_pkg = alpm_helper.get_package(dep_name)
+        except Exception:
+            off_pkg = None
+        if off_pkg is None:
+            continue
+        off_name = getattr(off_pkg, "name", dep_name) or dep_name
+        off_ver = getattr(off_pkg, "version", "") or ""
+        off_provides = getattr(off_pkg, "provides", None) or ()
+        off_conflicts = getattr(off_pkg, "conflicts", None) or ()
+
+        for pkg in build_queue:
+            p_name = pkg.get("Name", "")
+            if not p_name or p_name == off_name:
+                continue
+            for c_spec in pkg.get("Conflicts", []) or ():
+                if _pkg_matches_conflict(off_name, off_ver, off_provides, c_spec):
+                    _add(p_name, off_name, c_spec, "official", reverse=False)
+            for c_spec in off_conflicts:
+                if _pkg_matches_conflict(
+                    p_name,
+                    pkg.get("Version", ""),
+                    pkg.get("Provides", []) or (),
+                    c_spec,
+                ):
+                    _add(p_name, off_name, c_spec, "official", reverse=True)
+
+    # 3. AUR vs installed local packages
+    local_pkgs = installed_packages
+    if local_pkgs is None:
+        try:
+            local_pkgs = alpm_helper.get_installed_packages()
+        except Exception:
+            local_pkgs = []
+
+    queued_names = {p.get("Name", "") for p in build_queue if p.get("Name")}
+    for loc_pkg in local_pkgs or ():
+        loc_name = getattr(loc_pkg, "name", "")
+        if not loc_name or loc_name in queued_names:
+            continue
+        loc_ver = getattr(loc_pkg, "version", "") or ""
+        loc_provides = getattr(loc_pkg, "provides", None) or ()
+        loc_conflicts = getattr(loc_pkg, "conflicts", None) or ()
+
+        for pkg in build_queue:
+            p_name = pkg.get("Name", "")
+            if not p_name:
+                continue
+            for c_spec in pkg.get("Conflicts", []) or ():
+                if _pkg_matches_conflict(loc_name, loc_ver, loc_provides, c_spec):
+                    _add(p_name, loc_name, c_spec, "installed", reverse=False)
+            for c_spec in loc_conflicts:
+                if _pkg_matches_conflict(
+                    p_name,
+                    pkg.get("Version", ""),
+                    pkg.get("Provides", []) or (),
+                    c_spec,
+                ):
+                    _add(p_name, loc_name, c_spec, "installed", reverse=True)
+
+    return conflicts
+
+
+def _confirm_no_aur(prompt: str) -> bool:
+    """Confirm [y/N] prompt defaulting to No on Enter, EOF, or interrupt."""
+    try:
+        resp = ui.console.input(prompt)
+    except (EOFError, KeyboardInterrupt):
+        ui.console.print()
+        return False
+    if isinstance(resp, str):
+        ans = resp.strip().lower()
+        return ans.startswith("y")
+    return bool(resp)
+
+
+def check_aur_conflicts(
+    build_queue: Sequence[dict],
+    official_deps: Sequence[str] | set[str] | None = None,
+    auto_confirm: bool = False,
+    installed_packages: Sequence | None = None,
+) -> bool:
+    """Report conflicts; raise PackageConflictError for fatal queue/official conflicts."""
+    conflicts = detect_aur_conflicts(
+        build_queue,
+        official_deps=official_deps,
+        installed_packages=installed_packages,
+    )
+    fatal = [c for c in conflicts if c.scope in ("queue", "official")]
+    installed = [c for c in conflicts if c.scope == "installed"]
+
+    if fatal:
+        print_error(
+            f"[bold red]{_('E:')}[/bold red] "
+            f"{_('Conflicting packages detected in AUR build queue:')}"
+        )
+        for c in fatal:
+            if c.reverse:
+                print_error(
+                    f"   {escape(c.target)} {_('conflicts with')} {escape(c.package)} "
+                    f"({_('conflict')}: {escape(c.constraint)})"
+                )
+            else:
+                print_error(
+                    f"   {escape(c.package)} {_('conflicts with')} {escape(c.target)} "
+                    f"({_('conflict')}: {escape(c.constraint)})"
+                )
+        print_error(
+            f"   {_('Cannot install conflicting packages in the same transaction.')}"
+        )
+        raise PackageConflictError(fatal)
+
+    if installed:
+        ui.console.print(
+            f"\n[bold yellow]{_('W:')}[/bold yellow] "
+            f"{_('Package conflicts detected with installed packages:')}",
+            highlight=False,
+        )
+        for c in installed:
+            if c.reverse:
+                ui.console.print(
+                    f"   {_('Installed package')} {escape(c.target)} {_('conflicts with')} "
+                    f"{escape(c.package)} ({_('conflict')}: {escape(c.constraint)})",
+                    highlight=False,
+                )
+            else:
+                ui.console.print(
+                    f"   {escape(c.package)} {_('conflicts with installed package')} "
+                    f"{escape(c.target)} ({_('conflict')}: {escape(c.constraint)})",
+                    highlight=False,
+                )
+        if auto_confirm:
+            ui.console.print(
+                f"[bold yellow]{_('W:')}[/bold yellow] "
+                f"{_('Proceeding with build despite conflicts because of --noconfirm.')}",
+                highlight=False,
+            )
+            return True
+        if not _confirm_no_aur(
+            f"{_('Continue building despite conflicts with installed packages?')} [y/N] "
+        ):
+            return False
+
+    return True
 
 
 AUR_RPC_URL = "https://aur.archlinux.org/rpc/v5/"
@@ -655,6 +938,15 @@ class AurInstaller:
         if not build_queue:
             print_info(_("Nothing to do."))
             return
+
+        try:
+            if not check_aur_conflicts(
+                build_queue, official_deps=official_deps, auto_confirm=auto_confirm
+            ):
+                print_info(_("Aborted."))
+                sys.exit(0)
+        except PackageConflictError:
+            sys.exit(1)
 
         if not skip_summary:
             ui.console.print(_("Building dependency tree... Done"))

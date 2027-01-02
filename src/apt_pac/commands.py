@@ -3451,6 +3451,23 @@ def _cmd_upgrade(
                 ):
                     aur_build_queue = resolver.resolve(aur_candidates)
 
+                fatal_conflicts = [
+                    c
+                    for c in aur.detect_aur_conflicts(
+                        aur_build_queue, official_deps=resolver.official_deps
+                    )
+                    if c.scope in ("queue", "official")
+                ]
+                if fatal_conflicts:
+                    try:
+                        aur.check_aur_conflicts(
+                            aur_build_queue,
+                            official_deps=resolver.official_deps,
+                            auto_confirm=auto_confirm,
+                        )
+                    except aur.PackageConflictError:
+                        sys.exit(1)
+
                 official_deps_for_aur = resolver.official_deps
                 full_aur_info = aur.get_resolved_package_info(
                     aur_build_queue, resolver.official_deps
