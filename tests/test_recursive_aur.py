@@ -145,6 +145,7 @@ class TestRecursiveAur(unittest.TestCase):
             # 1. Verify resolving and build order
             # mid-pkg should be downloaded/built FIRST
             # leaf-pkg should be downloaded/built SECOND
+            # Sources are prefetched concurrently with verbose=False to avoid interleaved output
             self.mock_download.assert_has_calls(
                 [
                     call(
@@ -153,7 +154,7 @@ class TestRecursiveAur(unittest.TestCase):
                         / "sources"
                         / "aur"
                         / "mid-pkg",
-                        True,
+                        False,
                     ),
                     call(
                         "make-dep-pkg",
@@ -161,7 +162,7 @@ class TestRecursiveAur(unittest.TestCase):
                         / "sources"
                         / "aur"
                         / "make-dep-pkg",
-                        True,
+                        False,
                     ),
                     call(
                         "leaf-pkg",
@@ -169,11 +170,11 @@ class TestRecursiveAur(unittest.TestCase):
                         / "sources"
                         / "aur"
                         / "leaf-pkg",
-                        True,
+                        False,
                     ),
                 ],
-                any_order=False,
-            )  # Order matters!
+                any_order=True,
+            )
 
             # 2. Verify makepkg command includes -r
             # We look for subprocess.run calls

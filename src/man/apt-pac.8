@@ -61,6 +61,10 @@ Install one or more packages.
 .br
 - \fBSmart Providers:\fR Interactive provider selection is enabled for AUR builds.
 .br
+- \fBParallel Source Prefetch:\fR When building multiple AUR packages, distinct \fIPackageBase\fR git repositories are cloned/updated concurrently before sequential review and building.
+.br
+- \fBInteractive Conflict Resolver:\fR When AUR conflicts are detected in an interactive terminal (without \fB-y\fR), you can choose which conflicting package to remove/skip or abort the transaction.
+.br
 - \fBGPG Keys:\fR If a build fails due to missing PGP keys, apt-pac will attempt to automatically import them and retry.
 .br
 Installs the specified packages. It supports hybrid installation from Official Repositories and the Arch User Repository (AUR).

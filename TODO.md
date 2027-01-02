@@ -92,9 +92,9 @@
 
 ### Output & UI
 - [x] **Progress Bars**: Simulated download progress
-- [ ] **Parallel AUR Source Downloads**: Download/update multiple AUR PKGBUILD git repositories concurrently (`git clone`/`git pull` across distinct `PackageBase` directories) before running sequential review/build
+- [x] **Parallel AUR Source Downloads**: Download/update multiple AUR PKGBUILD git repositories concurrently (`git clone`/`git pull` across distinct `PackageBase` directories) before running sequential review/build
 - [x] **Config File Diffs**: Colored diff and interactive apt-get/dpkg-style conffile review for `.pacnew`/`.pacsave`/`.pacorig` files
-- [ ] **Interactive Resolver**: When conflicts arise, offer choices
+- [x] **Interactive Resolver**: When AUR conflicts arise interactively, offers choices to remove/skip conflicting packages (including transitive dependents) or abort
 
 ### Performance
 - [ ] **PKGBUILD Cache**: Avoid re-parsing on subsequent operations

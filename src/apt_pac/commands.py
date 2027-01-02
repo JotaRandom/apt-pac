@@ -4148,14 +4148,28 @@ def _cmd_upgrade(
                     if c.scope in ("queue", "official")
                 ]
                 if fatal_conflicts:
-                    try:
-                        aur.check_aur_conflicts(
+                    if not auto_confirm and sys.stdin.isatty():
+                        aur_build_queue, can_proceed = aur.resolve_aur_conflicts_interactive(
                             aur_build_queue,
                             official_deps=resolver.official_deps,
                             auto_confirm=auto_confirm,
                         )
-                    except aur.PackageConflictError:
-                        sys.exit(1)
+                        if not can_proceed:
+                            print_info(_("Aborted."))
+                            sys.exit(0)
+                        remaining_names = {p.get("Name") for p in aur_build_queue}
+                        aur_candidates = [
+                            name for name in aur_candidates if name in remaining_names
+                        ]
+                    else:
+                        try:
+                            aur.check_aur_conflicts(
+                                aur_build_queue,
+                                official_deps=resolver.official_deps,
+                                auto_confirm=auto_confirm,
+                            )
+                        except aur.PackageConflictError:
+                            sys.exit(1)
 
                 official_deps_for_aur = resolver.official_deps
                 full_aur_info = aur.get_resolved_package_info(

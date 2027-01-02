@@ -11,6 +11,7 @@ import time
 import urllib.parse
 import urllib.request
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -353,6 +354,214 @@ def check_aur_conflicts(
             return False
 
     return True
+
+
+def _drop_from_queue(
+    build_queue: Sequence[dict], target_names: set[str]
+) -> tuple[list[dict], list[str]]:
+    """Drop target packages and any queued packages transitively depending on them."""
+    dropped: set[str] = {n for n in target_names if n}
+    dropped_order: list[str] = []
+    remaining = list(build_queue)
+
+    while True:
+        next_remaining: list[dict] = []
+        newly_dropped: list[str] = []
+        for pkg in remaining:
+            name = pkg.get("Name", "")
+            if name in dropped:
+                if name not in dropped_order:
+                    dropped_order.append(name)
+                continue
+            deps = (
+                (pkg.get("Depends") or [])
+                + (pkg.get("MakeDepends") or [])
+                + (pkg.get("CheckDepends") or [])
+            )
+            dep_names = {parse_dep_spec(str(d))[0] for d in deps if d}
+            if dep_names & dropped:
+                if name:
+                    dropped.add(name)
+                    newly_dropped.append(name)
+                    if name not in dropped_order:
+                        dropped_order.append(name)
+                continue
+            next_remaining.append(pkg)
+        remaining = next_remaining
+        if not newly_dropped:
+            break
+
+    return remaining, dropped_order
+
+
+def resolve_aur_conflicts_interactive(
+    build_queue: Sequence[dict],
+    official_deps: Sequence[str] | set[str] | None = None,
+    auto_confirm: bool = False,
+    installed_packages: Sequence | None = None,
+    interactive: bool | None = None,
+) -> tuple[list[dict], bool]:
+    """
+    Resolve AUR conflicts interactively when running in a TTY without -y.
+    Falls back to check_aur_conflicts() (raising PackageConflictError on fatal
+    queue/official conflicts) in non-interactive mode.
+    """
+    is_interactive = (
+        (not auto_confirm and sys.stdin.isatty())
+        if interactive is None
+        else (interactive and not auto_confirm)
+    )
+    queue = list(build_queue)
+
+    while queue:
+        conflicts = detect_aur_conflicts(
+            queue,
+            official_deps=official_deps,
+            installed_packages=installed_packages,
+        )
+        fatal = [c for c in conflicts if c.scope in ("queue", "official")]
+        installed = [c for c in conflicts if c.scope == "installed"]
+
+        if fatal:
+            if not is_interactive:
+                ok = check_aur_conflicts(
+                    queue,
+                    official_deps=official_deps,
+                    auto_confirm=auto_confirm,
+                    installed_packages=installed_packages,
+                )
+                return queue, ok
+
+            c = fatal[0]
+            print_error(
+                f"\n[bold red]{_('E:')}[/bold red] "
+                f"{_('Conflicting packages detected in AUR build queue:')}"
+            )
+            if c.reverse:
+                print_error(
+                    f"   {escape(c.target)} {_('conflicts with')} {escape(c.package)} "
+                    f"({_('conflict')}: {escape(c.constraint)})"
+                )
+            else:
+                print_error(
+                    f"   {escape(c.package)} {_('conflicts with')} {escape(c.target)} "
+                    f"({_('conflict')}: {escape(c.constraint)})"
+                )
+
+            options: list[tuple[str, str, set[str]]] = []
+            if c.scope == "queue":
+                options.append(
+                    (
+                        "1",
+                        _("Remove '{pkg}' from this transaction").format(pkg=c.package),
+                        {c.package},
+                    )
+                )
+                options.append(
+                    (
+                        "2",
+                        _("Remove '{pkg}' from this transaction").format(pkg=c.target),
+                        {c.target},
+                    )
+                )
+            else:
+                options.append(
+                    (
+                        "1",
+                        _("Skip '{pkg}' from this transaction").format(pkg=c.package),
+                        {c.package},
+                    )
+                )
+
+            ui.console.print(f"\n[bold]{_('Choose how to resolve this conflict:')}[/bold]")
+            for key, label, _targets in options:
+                ui.console.print(f"  [{key}] {escape(label)}", highlight=False)
+            ui.console.print(f"  [0] {_('Abort transaction')}", highlight=False)
+
+            valid_map = {key: targets for key, _label, targets in options}
+            while True:
+                try:
+                    choice = ui.console.input(
+                        f"{_('Enter selection')} [0]: "
+                    ).strip()
+                except (EOFError, KeyboardInterrupt):
+                    ui.console.print()
+                    return [], False
+
+                if choice in ("", "0"):
+                    return [], False
+                if choice in valid_map:
+                    queue, dropped = _drop_from_queue(queue, valid_map[choice])
+                    ui.console.print(
+                        f"[magenta]{_('N:')}[/magenta] "
+                        + _("Removed from this transaction: {pkgs}").format(
+                            pkgs=escape(", ".join(dropped))
+                        ),
+                        highlight=False,
+                    )
+                    break
+                ui.console.print(
+                    f"[yellow]{_('Please enter a valid option.')}[/yellow]",
+                    highlight=False,
+                )
+            continue
+
+        if installed:
+            ui.console.print(
+                f"\n[bold yellow]{_('W:')}[/bold yellow] "
+                f"{_('Package conflicts detected with installed packages:')}",
+                highlight=False,
+            )
+            for c in installed:
+                if c.reverse:
+                    ui.console.print(
+                        f"   {_('Installed package')} {escape(c.target)} {_('conflicts with')} "
+                        f"{escape(c.package)} ({_('conflict')}: {escape(c.constraint)})",
+                        highlight=False,
+                    )
+                else:
+                    ui.console.print(
+                        f"   {escape(c.package)} {_('conflicts with installed package')} "
+                        f"{escape(c.target)} ({_('conflict')}: {escape(c.constraint)})",
+                        highlight=False,
+                    )
+            if auto_confirm:
+                ui.console.print(
+                    f"[bold yellow]{_('W:')}[/bold yellow] "
+                    f"{_('Proceeding with build despite conflicts because of --noconfirm.')}",
+                    highlight=False,
+                )
+                return queue, True
+            try:
+                ans = (
+                    ui.console.input(
+                        f"{_('Continue building despite conflicts with installed packages?')} [y/N/s(kip)] "
+                    )
+                    .strip()
+                    .lower()
+                )
+            except (EOFError, KeyboardInterrupt):
+                ui.console.print()
+                return [], False
+
+            if ans in ("y", "yes"):
+                return queue, True
+            if ans in ("s", "skip"):
+                skip_names = {c.package for c in installed}
+                queue, dropped = _drop_from_queue(queue, skip_names)
+                ui.console.print(
+                    f"[magenta]{_('N:')}[/magenta] "
+                    + _("Removed from this transaction: {pkgs}").format(
+                        pkgs=escape(", ".join(dropped))
+                    ),
+                    highlight=False,
+                )
+                continue
+            return [], False
+
+        return queue, True
+
+    return [], True
 
 
 AUR_RPC_URL = "https://aur.archlinux.org/rpc/v5/"
@@ -1142,6 +1351,57 @@ class AurInstaller:
             self.build_dir.mkdir(parents=True, exist_ok=True)
 
         self.resolver = None
+        self._prefetched_bases: set[str] = set()
+
+    def _prefetch_sources(
+        self, build_queue: Sequence[dict], verbose: bool = False
+    ) -> set[str]:
+        """Download/update distinct AUR PackageBase git repos concurrently."""
+        del verbose
+        unique_bases: list[tuple[str, Path]] = []
+        seen: set[str] = set()
+        for pkg_info in build_queue:
+            base = pkg_info.get("PackageBase") or pkg_info.get("Name", "")
+            if not base or base in seen:
+                continue
+            seen.add(base)
+            unique_bases.append((base, self.build_dir / base))
+
+        if len(unique_bases) <= 1:
+            return set()
+
+        for idx, (base, _pkg_dir) in enumerate(unique_bases, 1):
+            ui.console.print(
+                f"[bold cyan]Get:[/bold cyan]{idx} [blue]https://aur.archlinux.org/{escape(str(base))}.git[/blue] {escape(str(base))}-source",
+                highlight=False,
+            )
+
+        max_workers = min(4, len(unique_bases))
+        results: dict[str, bool] = {}
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+            futures = {
+                base: executor.submit(
+                    self._download_source_silent, base, pkg_dir, False
+                )
+                for base, pkg_dir in unique_bases
+            }
+            for base, fut in futures.items():
+                try:
+                    results[base] = bool(fut.result())
+                except Exception:
+                    results[base] = False
+
+        failed = [base for base, _dir in unique_bases if not results.get(base, False)]
+        if failed:
+            for base in failed:
+                print_error(
+                    _("Failed to download source for {base}").format(
+                        base=escape(str(base))
+                    )
+                )
+            sys.exit(1)
+
+        return {base for base, _dir in unique_bases}
 
     def install(
         self,
@@ -1154,6 +1414,7 @@ class AurInstaller:
         confirm_pacman: bool | None = None,
     ):
         pacman_noconfirm = auto_confirm if confirm_pacman is None else confirm_pacman
+        self._prefetched_bases = set()
 
         if build_queue is None:
             resolver = AurResolver(auto_confirm=auto_confirm)
@@ -1184,7 +1445,19 @@ class AurInstaller:
             return
 
         try:
-            if not check_aur_conflicts(
+            if not auto_confirm and sys.stdin.isatty():
+                build_queue, can_proceed = resolve_aur_conflicts_interactive(
+                    build_queue,
+                    official_deps=official_deps,
+                    auto_confirm=auto_confirm,
+                )
+                if not can_proceed:
+                    print_info(_("Aborted."))
+                    sys.exit(0)
+                if not build_queue:
+                    print_info(_("Nothing to do."))
+                    return
+            elif not check_aur_conflicts(
                 build_queue, official_deps=official_deps, auto_confirm=auto_confirm
             ):
                 print_info(_("Aborted."))
@@ -1250,6 +1523,11 @@ class AurInstaller:
                 clean = d.split(">")[0].split("<")[0].split("=")[0].strip()
                 clean_deps.add(clean)
             queue_deps[pname] = clean_deps
+
+        if getattr(self._build_pkg, "__func__", None) is AurInstaller._build_pkg:
+            self._prefetched_bases = self._prefetch_sources(
+                build_queue, verbose=verbose
+            )
 
         for i, pkg in enumerate(build_queue):
             pkg_name = pkg["Name"]
@@ -1376,16 +1654,21 @@ class AurInstaller:
         name = pkg_info["Name"]
         pkg_dir = self.build_dir / base
 
-        ui.console.print(
-            f"[bold cyan]Get:[/bold cyan]1 [blue]https://aur.archlinux.org/{escape(str(base))}.git[/blue] {escape(str(base))}-source",
-            highlight=False,
-        )
-
-        if not self._download_source_silent(base, pkg_dir, verbose):
-            print_error(
-                _("Failed to download source for {base}").format(base=escape(str(base)))
+        if base in self._prefetched_bases:
+            self._prefetched_bases.discard(base)
+        else:
+            ui.console.print(
+                f"[bold cyan]Get:[/bold cyan]1 [blue]https://aur.archlinux.org/{escape(str(base))}.git[/blue] {escape(str(base))}-source",
+                highlight=False,
             )
-            sys.exit(1)
+
+            if not self._download_source_silent(base, pkg_dir, verbose):
+                print_error(
+                    _("Failed to download source for {base}").format(
+                        base=escape(str(base))
+                    )
+                )
+                sys.exit(1)
 
         config = get_config()
         real_user = _get_real_build_user(config)
