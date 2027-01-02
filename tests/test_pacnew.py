@@ -345,6 +345,140 @@ class TestPacnew(unittest.TestCase):
             self.assertIn("-a=1", buf_diff.getvalue())
             self.assertIn("+a=2", buf_diff.getvalue())
 
+    def test_pacnew_error_and_privilege_branches(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            p_orig_file = root / "x.conf.pacorig"
+            p_orig_file.write_text("orig\n", encoding="utf-8")
+            missing = root / "does-not-exist"
+            found = pacnew.find_system_pacfiles([p_orig_file, missing])
+            self.assertEqual(len(found), 1)
+            self.assertEqual(found[0].kind, "pacorig")
+
+            # _is_writable_target as root and non-existent target
+            with patch("os.geteuid", return_value=0):
+                self.assertTrue(pacnew._is_writable_target(p_orig_file))
+            with patch("os.geteuid", return_value=1000), patch("os.access", return_value=True):
+                self.assertTrue(pacnew._is_writable_target(missing))
+
+            # _read_text_lines PermissionError as root, non-root cat ok/fail/exc, OSError
+            with patch.object(Path, "read_bytes", side_effect=PermissionError("no")):
+                with patch("os.geteuid", return_value=0):
+                    self.assertEqual(pacnew._read_text_lines(p_orig_file), (None, "unreadable"))
+                with patch("os.geteuid", return_value=1000), patch(
+                    "apt_pac.pacnew.aur.get_privilege_command", side_effect=lambda u, c: ["sudo", *c]
+                ):
+                    with patch(
+                        "apt_pac.pacnew.subprocess.run",
+                        return_value=MagicMock(returncode=0, stdout=b"secret\n"),
+                    ):
+                        self.assertEqual(pacnew._read_text_lines(p_orig_file), (["secret\n"], None))
+                    with patch(
+                        "apt_pac.pacnew.subprocess.run",
+                        return_value=MagicMock(returncode=1, stdout=b""),
+                    ):
+                        self.assertEqual(pacnew._read_text_lines(p_orig_file), (None, "unreadable"))
+                    with patch(
+                        "apt_pac.pacnew.subprocess.run",
+                        side_effect=RuntimeError("boom"),
+                    ):
+                        self.assertEqual(pacnew._read_text_lines(p_orig_file), (None, "unreadable"))
+
+            with patch.object(Path, "read_bytes", side_effect=OSError("io")):
+                self.assertEqual(pacnew._read_text_lines(p_orig_file), (None, "unreadable"))
+
+            # _move_file / _remove_file privilege escalation & OSError
+            dst = root / "x.conf"
+            with patch("apt_pac.pacnew._is_writable_target", return_value=False), patch(
+                "apt_pac.pacnew.aur.get_privilege_command", side_effect=lambda u, c: ["sudo", *c]
+            ), patch("apt_pac.pacnew.subprocess.run", return_value=MagicMock(returncode=0)):
+                self.assertTrue(pacnew._move_file(p_orig_file, dst))
+                self.assertTrue(pacnew._remove_file(p_orig_file))
+
+            with patch("apt_pac.pacnew._is_writable_target", return_value=True):
+                with patch("apt_pac.pacnew.shutil.move", side_effect=OSError("mv fail")):
+                    self.assertFalse(pacnew._move_file(p_orig_file, dst))
+                with patch.object(Path, "unlink", side_effect=OSError("rm fail")):
+                    self.assertFalse(pacnew._remove_file(p_orig_file))
+
+            # _open_editor empty list and privilege escalation
+            with patch("apt_pac.pacnew.subprocess.run") as mock_run:
+                pacnew._open_editor([missing])
+                mock_run.assert_not_called()
+
+            with patch("apt_pac.pacnew._is_writable_target", return_value=False), patch(
+                "apt_pac.pacnew.aur.get_privilege_command", side_effect=lambda u, c: ["sudo", *c]
+            ), patch("apt_pac.pacnew.get_config") as mock_cfg, patch(
+                "apt_pac.pacnew.subprocess.run"
+            ) as mock_run:
+                mock_cfg.return_value.get.return_value = "vi"
+                pacnew._open_editor([p_orig_file])
+                mock_run.assert_called_once_with(["sudo", "vi", str(p_orig_file)], check=False)
+
+            # generate_unified_diff & print_colored_diff error branches
+            missing_pac = pacnew.PacConfigChange(original=dst, pacfile=missing, kind="pacnew")
+            self.assertEqual(pacnew.generate_unified_diff(missing_pac), (None, "unreadable"))
+            buf_u, con_u = _con()
+            self.assertFalse(pacnew.print_colored_diff(missing_pac, target_console=con_u))
+
+            missing_orig_pacnew = pacnew.PacConfigChange(
+                original=root / "gone.conf", pacfile=p_orig_file, kind="pacnew"
+            )
+            self.assertEqual(pacnew.generate_unified_diff(missing_orig_pacnew), (None, "unreadable"))
+
+            # Missing original pacsave: binary, unreadable, truncated
+            psave = root / "gone.conf.pacsave"
+            psave.write_bytes(b"\x00bin")
+            ch_save = pacnew.PacConfigChange(original=root / "gone.conf", pacfile=psave, kind="pacsave")
+            self.assertFalse(pacnew.print_colored_diff(ch_save, target_console=con_u))
+
+            psave.write_text("l1\nl2\nl3\nl4\n", encoding="utf-8")
+            buf_t, con_t = _con()
+            self.assertTrue(pacnew.print_colored_diff(ch_save, max_lines=2, target_console=con_t))
+            self.assertIn("2 more lines", buf_t.getvalue())
+
+            with patch("apt_pac.pacnew._read_text_lines", return_value=(None, "unreadable")):
+                self.assertFalse(pacnew.print_colored_diff(ch_save, target_console=con_u))
+
+            # generate_unified_diff unreadable old/new
+            dst.write_text("a\n", encoding="utf-8")
+            ch_both = pacnew.PacConfigChange(original=dst, pacfile=psave, kind="pacsave")
+            with patch("apt_pac.pacnew._read_text_lines", return_value=(None, "unreadable")):
+                self.assertEqual(pacnew.generate_unified_diff(ch_both), (None, "unreadable"))
+            with patch(
+                "apt_pac.pacnew._read_text_lines",
+                side_effect=[(["a\n"], None), (None, "binary")],
+            ):
+                self.assertEqual(pacnew.generate_unified_diff(ch_both), (None, "binary"))
+
+            # prompt_conffile_action move/remove failures + invalid retry + handle_pacnew_changes skip
+            pnew = root / "x.conf.pacnew"
+            pnew.write_text("b\n", encoding="utf-8")
+            ch_new = pacnew.PacConfigChange(original=dst, pacfile=pnew, kind="pacnew")
+            with patch.object(con_u, "input", side_effect=["?", "y"]), patch(
+                "apt_pac.pacnew._move_file", return_value=False
+            ):
+                self.assertEqual(pacnew.prompt_conffile_action(ch_new, target_console=con_u), "kept")
+            with patch.object(con_u, "input", return_value="r"), patch(
+                "apt_pac.pacnew._remove_file", return_value=False
+            ):
+                self.assertEqual(pacnew.prompt_conffile_action(ch_new, target_console=con_u), "kept")
+            with patch.object(con_u, "input", return_value="y"), patch(
+                "apt_pac.pacnew._move_file", return_value=False
+            ):
+                self.assertEqual(pacnew.prompt_conffile_action(ch_save, target_console=con_u), "kept")
+            with patch.object(con_u, "input", return_value="y"), patch(
+                "apt_pac.pacnew._remove_file", return_value=False
+            ):
+                self.assertEqual(pacnew.prompt_conffile_action(ch_both, target_console=con_u), "kept")
+            with patch.object(con_u, "input", return_value="r"), patch(
+                "apt_pac.pacnew._move_file", return_value=False
+            ):
+                self.assertEqual(pacnew.prompt_conffile_action(ch_both, target_console=con_u), "kept")
+
+            self.assertEqual(pacnew.handle_pacnew_changes([missing_pac], target_console=con_u), [])
+            self.assertIsNone(pacnew._kind_from_path(root / "plain.conf"))
+
 
 if __name__ == "__main__":
     unittest.main()

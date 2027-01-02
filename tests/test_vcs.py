@@ -651,6 +651,84 @@ class TestVcs(unittest.TestCase):
         self.assertTrue(cfg._validate_config(sample))
         self.assertIs(sample["defaults"]["check_vcs_updates"], True)
 
+    def test_vcs_remaining_edge_cases(self):
+        self.assertIsNone(vcs.parse_vcs_source(""))
+        self.assertIsNone(vcs.parse_vcs_source("name::localfile.patch"))
+        self.assertIsNone(vcs.parse_vcs_source("?signed"))
+        self.assertEqual(
+            vcs.parse_vcs_source("svn://example.com/trunk").protocol, "svn"
+        )
+        self.assertIsNone(vcs.parse_vcs_source("git+"))
+        self.assertIsNone(vcs.extract_commit_from_version("1.0"))
+        self.assertIsNone(vcs.extract_commit_from_version("2:1.0-1"))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            p_dir = root / "demo-git"
+            p_dir.mkdir()
+            sinfo = p_dir / ".SRCINFO"
+            sinfo.write_text("pkgbase = demo-git\n", encoding="utf-8")
+            with (
+                patch.object(Path, "read_text", side_effect=OSError("no read")),
+                patch("apt_pac.vcs.urllib.request.urlopen", side_effect=OSError("offline")),
+            ):
+                self.assertIsNone(vcs.fetch_srcinfo_text("demo-git", local_aur_dir=root))
+
+            # record_installed_vcs read OSError
+            with patch.object(Path, "read_text", side_effect=OSError("no read")):
+                vcs.record_installed_vcs("demo-git", p_dir, db_path=root / "vcs.json")
+
+            # Unknown protocol returns None
+            self.assertIsNone(vcs.get_remote_revision(vcs.VcsSource("cvs", "cvs://x")))
+
+            # Root with KeyError from pwd.getpwnam falls back to config cache_dir
+            mock_cfg = MagicMock()
+            mock_cfg.get_cache_dir.return_value = root / "cache"
+            with (
+                patch("apt_pac.vcs.os.getuid", return_value=0, create=True),
+                patch("apt_pac.aur._get_real_build_user", return_value="ghost"),
+                patch("pwd.getpwnam", side_effect=KeyError("ghost")),
+                patch("apt_pac.vcs.get_config", return_value=mock_cfg),
+            ):
+                self.assertEqual(vcs.get_vcs_db_path(), root / "cache" / "vcs.json")
+
+            # save_vcs_db handles None path and OSError chown
+            with patch("apt_pac.vcs.get_vcs_db_path", return_value=None):
+                vcs.save_vcs_db({"a": {}})
+            target = root / "vcs_err.json"
+            with (
+                patch("apt_pac.vcs.os.getuid", return_value=0, create=True),
+                patch("apt_pac.aur._get_real_build_user", return_value="builder"),
+                patch("apt_pac.vcs.shutil.chown", side_effect=OSError("no chown")),
+            ):
+                vcs.save_vcs_db({"a": {}}, target)
+
+            # _source_from_dict rejects invalid items and defaults empty branch
+            self.assertIsNone(vcs._source_from_dict({"protocol": "ftp", "url": "x"}))
+            self.assertEqual(
+                vcs._source_from_dict({"protocol": "git", "url": "u", "branch": ""}).branch,
+                "HEAD",
+            )
+            # parse_srcinfo_vcs_sources ignores blank/comment lines
+            self.assertEqual(
+                vcs.parse_srcinfo_vcs_sources("# comment\n\nnoeq\n"), []
+            )
+            # save_vcs_db swallows OSError on write_text
+            with patch.object(Path, "write_text", side_effect=OSError("disk full")):
+                vcs.save_vcs_db({"a": {}}, target)
+            # check_vcs_updates skips non-dict stored source entries
+            db_non_dict = root / "nondict.json"
+            vcs.save_vcs_db({"edge-git": {"sources": ["not-a-dict"]}}, db_non_dict)
+            self.assertEqual(
+                vcs.check_vcs_updates(
+                    [{"Name": "edge-git", "PackageBase": "edge-git"}],
+                    {"edge-git": "1.0-1"},
+                    db_path=db_non_dict,
+                    local_aur_dir=root,
+                ),
+                [],
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
