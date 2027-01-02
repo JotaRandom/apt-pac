@@ -106,21 +106,27 @@ def _identity(message: str) -> str:
     return message
 
 
+_translator: Callable[[str], str] = _identity
+
+
+def _(message: str) -> str:
+    return _translator(message)
+
+
 def reload_translations() -> Callable[[str], str]:
     """Reload gettext translations for the current environment variables."""
-    global _
+    global _translator
     try:
         translation = _load_translation()
         if translation is not None:
-            _ = translation.gettext
+            _translator = translation.gettext
         else:
-            _ = _identity
+            _translator = _identity
     except Exception:
-        _ = _identity
-    return _
+        _translator = _identity
+    return _translator
 
 
-_: Callable[[str], str] = _identity
 reload_translations()
 
 

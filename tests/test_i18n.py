@@ -79,6 +79,7 @@ class TestI18n(unittest.TestCase):
         self.assertTrue((LOCALES_DIR / "apt-pac.pot").is_file())
 
         parser = configparser.ConfigParser()
+        setattr(parser, "optionxform", str)
         parser.read(ini_path, encoding="utf-8")
         locales = list(parser["locales"].keys())
         self.assertGreaterEqual(len(locales), 5)

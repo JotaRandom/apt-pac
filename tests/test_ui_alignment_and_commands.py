@@ -472,6 +472,7 @@ class TestUiAlignmentAndCommands(unittest.TestCase):
             patch("apt_pac.ui.console", con_news),
             patch("apt_pac.commands.urllib.request.urlopen", return_value=mock_resp),
             patch("apt_pac.commands.shutil.which", return_value=None),
+            patch.dict(os.environ, {"PAGER": ""}, clear=False),
         ):
             commands.execute_command("news", [])
         out_news = buf_news.getvalue()
