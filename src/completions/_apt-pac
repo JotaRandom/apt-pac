@@ -30,6 +30,8 @@ _apt_pac() {
         'stats:Show package statistics'
         'edit-sources:Edit pacman.conf'
         'config:Display pacman configuration'
+        'config-diff:Review and diff .pacnew/.pacsave config files'
+        'pacdiff:Alias for config-diff'
         'file-search:Search for file in packages'
         'changelog:View package changelog'
         'scripts:View package scripts'

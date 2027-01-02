@@ -30,7 +30,7 @@ from rich.progress import (
 from rich.table import Column, Table
 from rich.text import Text
 
-from . import alpm_helper, aur, ui
+from . import alpm_helper, aur, pacnew, ui
 from .config import get_config
 from .i18n import _
 from .ui import (
@@ -108,6 +108,8 @@ COMMAND_MAP = {
     "dotty": ["pactree", "-g"],  # GraphViz dependency graph
     "madison": ["madison"],  # Custom implementation
     "config": ["config"],  # Show pacman.conf
+    "config-diff": ["config-diff"],  # Diff/review .pacnew/.pacsave/.pacorig
+    "pacdiff": ["config-diff"],  # Alias for config-diff
     "apt-key": ["pacman-key"],  # GPG key management
     "key": ["pacman-key"],  # Alias for apt-key
     "add-repository": ["add-repository"],  # Educational message
@@ -1324,7 +1326,9 @@ def _iter_process_events(process, stream_fd=None):
             yield ("line", seg)
 
 
-def run_pacman_with_apt_output(cmd, show_hooks=True, total_pkgs=None, quiet=0):
+def run_pacman_with_apt_output(
+    cmd, show_hooks=True, total_pkgs=None, quiet=0, auto_confirm=False
+):
     """
     Runs pacman command and parses output to show:
     - Package installation progress in APT style
@@ -1859,10 +1863,29 @@ def run_pacman_with_apt_output(cmd, show_hooks=True, total_pkgs=None, quiet=0):
             )
             for item in pacnew_files:
                 console.print(f"   {escape(item)}", highlight=False)
-            console.print(
-                f"   {_('Review these files (e.g. with pacdiff) to merge changes.')}",
-                highlight=False,
-            )
+
+            changes = [
+                c
+                for c in pacnew.parse_pacman_config_warnings(pacnew_files)
+                if c.pacfile.is_file()
+            ]
+            if changes and process.returncode == 0 and quiet == 0:
+                is_interactive = bool(
+                    getattr(console, "is_terminal", False)
+                    and sys.stdin.isatty()
+                    and not auto_confirm
+                )
+                pacnew.handle_pacnew_changes(
+                    changes,
+                    interactive=is_interactive,
+                    auto_confirm=auto_confirm,
+                    target_console=console,
+                )
+            else:
+                console.print(
+                    f"   {_('Review these files (e.g. with apt-pac config-diff or pacdiff) to merge changes.')}",
+                    highlight=False,
+                )
 
         # Sync filesystem on success
         if process.returncode == 0:
@@ -2925,6 +2948,52 @@ def _cmd_madison(extra_args) -> None:
         console.print(madison_table, highlight=False)
 
 
+def _cmd_config_diff(extra_args, auto_confirm: bool = False) -> None:
+    list_only = any(a in ("-l", "--list") for a in extra_args)
+    diff_only = any(a in ("-d", "--diff") for a in extra_args)
+    positional = [a for a in extra_args if not a.startswith("-")]
+    paths = [Path(p) for p in positional] if positional else None
+
+    changes = pacnew.find_system_pacfiles(paths)
+    if not changes:
+        console.print(
+            f"[green]{_('No .pacnew/.pacsave/.pacorig files found.')}[/green]",
+            highlight=False,
+        )
+        return
+
+    if list_only:
+        kind_styles = {
+            "pacnew": "bold yellow",
+            "pacsave": "bold cyan",
+            "pacorig": "bold magenta",
+        }
+        for change in changes:
+            style = kind_styles.get(change.kind, "bold")
+            console.print(
+                f"[{style}]\\[{escape(change.kind)}][/{style}] {escape(str(change.pacfile))}",
+                highlight=False,
+            )
+        return
+
+    if diff_only:
+        for change in changes:
+            pacnew.print_colored_diff(change, max_lines=None, target_console=console)
+        return
+
+    is_interactive = bool(
+        getattr(console, "is_terminal", False)
+        and sys.stdin.isatty()
+        and not auto_confirm
+    )
+    pacnew.handle_pacnew_changes(
+        changes,
+        interactive=is_interactive,
+        auto_confirm=auto_confirm,
+        target_console=console,
+    )
+
+
 def _cmd_config(extra_args, config) -> None:
     program = extra_args[0] if extra_args else "pacman"
     found_configs = []
@@ -3437,6 +3506,7 @@ def _cmd_upgrade(
             show_hooks=True,
             total_pkgs=total_pkgs,
             quiet=quiet_level,
+            auto_confirm=auto_confirm,
         )
         if not success:
             print_error(_("Upgrade failed"))
@@ -3490,6 +3560,7 @@ def _cmd_exec_transaction(
     is_simulation,
     is_local_install,
     quiet_level,
+    auto_confirm=False,
 ) -> None:
     if (
         apt_cmd in ["install", "reinstall", "remove", "purge", "autoremove"]
@@ -3509,6 +3580,7 @@ def _cmd_exec_transaction(
             show_hooks=True,
             total_pkgs=total_pkgs,
             quiet=quiet_level,
+            auto_confirm=auto_confirm,
         )
         if not success:
             sys.exit(1)
@@ -3851,6 +3923,9 @@ def execute_command(apt_cmd, extra_args):
     elif apt_cmd == "config":
         _cmd_config(extra_args, config)
         return
+    elif apt_cmd in ["config-diff", "pacdiff"]:
+        _cmd_config_diff(extra_args, auto_confirm=auto_confirm)
+        return
     elif apt_cmd in ["apt-key", "key"]:
         _cmd_apt_key(extra_args)
         return
@@ -4001,6 +4076,7 @@ def execute_command(apt_cmd, extra_args):
             is_simulation,
             is_local_install,
             quiet_level,
+            auto_confirm=auto_confirm,
         )
     except subprocess.CalledProcessError:
         sys.exit(1)

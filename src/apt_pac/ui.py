@@ -641,6 +641,7 @@ def show_help():
         ("dotty", _("generate dependency graph in GraphViz format")),
         ("madison", _("show available versions of a package")),
         ("config", _("display pacman configuration")),
+        ("config-diff", _("review and diff .pacnew/.pacsave configuration files")),
         ("apt-key", _("manage GPG keys for package verification")),
         ("add-repository", _("show how to add repositories")),
         ("download", _("download packages without installing (pacman -Sw)")),

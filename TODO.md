@@ -93,7 +93,7 @@
 ### Output & UI
 - [x] **Progress Bars**: Simulated download progress
 - [ ] **Parallel Downloads**: True concurrent downloads with aggregate progress
-- [ ] **Config File Diffs**: Colored diff when .pacnew files are created
+- [x] **Config File Diffs**: Colored diff and interactive apt-get/dpkg-style conffile review for `.pacnew`/`.pacsave`/`.pacorig` files
 - [ ] **Interactive Resolver**: When conflicts arise, offer choices
 
 ### Performance

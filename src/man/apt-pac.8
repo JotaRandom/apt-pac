@@ -307,6 +307,13 @@ Provides a summary of package statistics, including total packages available, in
 
 .SS Configuration
 .TP
+.B config\-diff [\fIOPTIONS\fR] [\fIPATH\fR...]
+(alias: \fBpacdiff\fR)
+.br
+Review and diff .pacnew/.pacsave/.pacorig configuration files
+.br
+Scans \fI/etc\fR (or the specified paths) for \fI.pacnew\fR, \fI.pacsave\fR, and \fI.pacorig\fR files, displays colored unified diffs, and offers an interactive apt-get/dpkg-style conffile prompt to install, keep, diff, edit, restore, or remove them. Supports \fB\-l\fR/\fB\-\-list\fR to only list pending files and \fB\-d\fR/\fB\-\-diff\fR to display full colored diffs without prompting.
+.TP
 .B edit\-sources
 ($EDITOR /etc/pacman.conf)
 .br

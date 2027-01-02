@@ -44,6 +44,8 @@ complete -f -c apt-pac -n '__fish_apt_pac_needs_command' -a autoclean -d 'Remove
 complete -f -c apt-pac -n '__fish_apt_pac_needs_command' -a stats -d 'Show package statistics'
 complete -f -c apt-pac -n '__fish_apt_pac_needs_command' -a edit-sources -d 'Edit pacman.conf'
 complete -f -c apt-pac -n '__fish_apt_pac_needs_command' -a config -d 'Display pacman configuration'
+complete -f -c apt-pac -n '__fish_apt_pac_needs_command' -a config-diff -d 'Review and diff .pacnew/.pacsave config files'
+complete -f -c apt-pac -n '__fish_apt_pac_needs_command' -a pacdiff -d 'Alias for config-diff'
 complete -f -c apt-pac -n '__fish_apt_pac_needs_command' -a file-search -d 'Search for file in packages'
 complete -f -c apt-pac -n '__fish_apt_pac_needs_command' -a changelog -d 'View package changelog'
 complete -f -c apt-pac -n '__fish_apt_pac_needs_command' -a scripts -d 'View package scripts'
