@@ -454,6 +454,24 @@ def is_in_official_repos(pkgname: str) -> bool:
     return False
 
 
+def find_official_replacement(pkgname: str):
+    """Return the first sync-repo package that declares Replaces for pkgname."""
+    clean_target = pkgname.split(">")[0].split("<")[0].split("=")[0].strip()
+    if not clean_target:
+        return None
+    try:
+        handle = get_handle()
+        for db in handle.get_syncdbs():
+            for pkg in db.pkgcache:
+                for rep in getattr(pkg, "replaces", None) or ():
+                    rep_name = rep.split(">")[0].split("<")[0].split("=")[0].strip()
+                    if rep_name == clean_target:
+                        return pkg
+    except Exception:
+        return None
+    return None
+
+
 # =============================================================================
 # Formatting functions for pacman-style output
 # =============================================================================

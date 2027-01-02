@@ -787,8 +787,175 @@ def download_aur_source(
         return None
 
 
+def _pkg_satisfies_dep(pkg_info: dict, dep_spec: str) -> bool:
+    return _pkg_matches_conflict(
+        pkg_info.get("Name", ""),
+        pkg_info.get("Version", ""),
+        pkg_info.get("Provides", []) or (),
+        dep_spec,
+    )
+
+
+def find_aur_providers(dep_spec: str, limit: int = 25) -> list[dict]:
+    """Search AUR RPC v5 for packages providing dep_spec, verified via info."""
+    dep_name, _op, _ver = parse_dep_spec(dep_spec)
+    if len(dep_name) < 2:
+        return []
+
+    matches = search_aur(dep_name, by="provides")
+    if not matches:
+        return []
+
+    ranked = sorted(
+        matches,
+        key=lambda m: (
+            1 if m.get("OutOfDate") else 0,
+            -(m.get("NumVotes") or 0),
+            -(m.get("Popularity") or 0),
+        ),
+    )
+    names = list(dict.fromkeys(m["Name"] for m in ranked if m.get("Name")))[:limit]
+    if not names:
+        return []
+
+    infos = get_aur_info(names)
+    valid = [info for info in infos if _pkg_satisfies_dep(info, dep_spec)]
+    valid.sort(
+        key=lambda info: (
+            1 if info.get("OutOfDate") else 0,
+            0 if info.get("Name") == dep_name else 1,
+            -(info.get("NumVotes") or 0),
+            -(info.get("Popularity") or 0),
+        )
+    )
+    return valid
+
+
+def find_aur_replacements(pkg_name: str, limit: int = 25) -> list[dict]:
+    """Search AUR RPC v5 for packages declaring Replaces for pkg_name."""
+    target_name, _op, _ver = parse_dep_spec(pkg_name)
+    if len(target_name) < 2:
+        return []
+
+    matches = search_aur(target_name, by="replaces")
+    if not matches:
+        return []
+
+    ranked = sorted(
+        matches,
+        key=lambda m: (
+            1 if m.get("OutOfDate") else 0,
+            -(m.get("NumVotes") or 0),
+            -(m.get("Popularity") or 0),
+        ),
+    )
+    names = list(dict.fromkeys(m["Name"] for m in ranked if m.get("Name")))[:limit]
+    if not names:
+        return []
+
+    infos = get_aur_info(names)
+    valid = [
+        info
+        for info in infos
+        if any(
+            parse_dep_spec(r)[0] == target_name
+            for r in (info.get("Replaces", []) or ())
+        )
+    ]
+    valid.sort(
+        key=lambda info: (
+            1 if info.get("OutOfDate") else 0,
+            -(info.get("NumVotes") or 0),
+            -(info.get("Popularity") or 0),
+        )
+    )
+    return valid
+
+
+def select_aur_provider(
+    dep_spec: str,
+    candidates: Sequence[dict],
+    kind: Literal["provides", "replaces"] = "provides",
+    auto_confirm: bool = False,
+) -> dict | None:
+    """Select an AUR provider or replacement (interactive menu on TTY)."""
+    if not candidates:
+        return None
+
+    is_interactive = bool(
+        not auto_confirm
+        and getattr(ui.console, "is_terminal", False)
+        and sys.stdin.isatty()
+    )
+    if len(candidates) == 1 or not is_interactive:
+        chosen = candidates[0]
+        if kind == "replaces":
+            ui.console.print(
+                f"[magenta]{_('N:')}[/magenta] "
+                + _("Package '{pkg}' is replaced by '{replacement}'.").format(
+                    pkg=escape(dep_spec), replacement=escape(chosen["Name"])
+                ),
+                highlight=False,
+            )
+        else:
+            ui.console.print(
+                f"[magenta]{_('N:')}[/magenta] "
+                + _("Selecting '{provider}' providing '{dep}'.").format(
+                    provider=escape(chosen["Name"]), dep=escape(dep_spec)
+                ),
+                highlight=False,
+            )
+        return chosen
+
+    shown = list(candidates[:10])
+    if kind == "replaces":
+        ui.console.print(
+            f"[bold]{_('There are {count} replacement packages available for {pkg}:').format(count=len(shown), pkg=escape(dep_spec))}[/bold]",
+            highlight=False,
+        )
+    else:
+        ui.console.print(
+            f"[bold]{_('There are {count} providers available for {pkg}:').format(count=len(shown), pkg=escape(dep_spec))}[/bold]",
+            highlight=False,
+        )
+
+    for idx, pkg in enumerate(shown, 1):
+        name = escape(str(pkg.get("Name", "")))
+        ver = escape(str(pkg.get("Version", "")))
+        votes = pkg.get("NumVotes", 0)
+        badge = (
+            f" [bold red]\\[{_('Out of Date')}][/bold red]"
+            if pkg.get("OutOfDate")
+            else ""
+        )
+        ui.console.print(
+            f"  [bold cyan]{idx})[/bold cyan] [bold green]{name}[/bold green] "
+            f"[bold]{ver}[/bold] [dim]({_('Votes')}: {votes})[/dim]{badge}",
+            highlight=False,
+        )
+
+    prompt = f"{_('Enter a number')} ({_('default=1')}): "
+    while True:
+        try:
+            raw = ui.console.input(prompt).strip()
+        except (EOFError, KeyboardInterrupt):
+            ui.console.print()
+            return None
+        if raw == "":
+            return shown[0]
+        if raw.isdigit():
+            choice = int(raw)
+            if 1 <= choice <= len(shown):
+                return shown[choice - 1]
+        ui.console.print(
+            f"[yellow]{_('Please enter a valid number.')}[/yellow]",
+            highlight=False,
+        )
+
+
 class AurResolver:
-    def __init__(self):
+    def __init__(self, auto_confirm: bool = False):
+        self.auto_confirm = auto_confirm
         self.visiting = set()
         self.visited = set()
         self.queue = []
@@ -802,9 +969,13 @@ class AurResolver:
             self._visit(pkg, force_visit=True)
         return self.queue
 
-    def _visit(self, pkg_name: str, force_visit=False, path=None):
+    def _visit(self, dep_spec: str, force_visit=False, path=None):
         if path is None:
             path = []
+
+        pkg_name, dep_op, _dep_ver = parse_dep_spec(dep_spec)
+        if not pkg_name:
+            return
 
         if pkg_name in self.visiting:
             cycle_path = path + [pkg_name]
@@ -813,35 +984,91 @@ class AurResolver:
         if pkg_name in self.visited:
             return
 
-        if not force_visit and is_installed(pkg_name):
+        if not force_visit:
+            for cached_info in self.aur_info_cache.values():
+                if _pkg_satisfies_dep(cached_info, dep_spec):
+                    self.visited.add(pkg_name)
+                    return
+
+        check_target = dep_spec if dep_op else pkg_name
+        if not force_visit and is_installed(check_target):
             self.visited.add(pkg_name)
             return
 
-        if is_in_official_repos(pkg_name):
+        if is_in_official_repos(check_target):
             self.official_deps.add(pkg_name)
             self.visited.add(pkg_name)
             return
 
+        if dep_op is None:
+            from . import alpm_helper
+
+            rep = alpm_helper.find_official_replacement(pkg_name)
+            if rep is not None:
+                ui.console.print(
+                    f"[magenta]{_('N:')}[/magenta] "
+                    + _(
+                        "Package '{pkg}' is replaced by official package '{replacement}'."
+                    ).format(pkg=escape(pkg_name), replacement=escape(rep.name)),
+                    highlight=False,
+                )
+                self.official_deps.add(rep.name)
+                self.visited.add(pkg_name)
+                return
+
         if pkg_name not in self.aur_info_cache:
             info = get_aur_info([pkg_name])
-            if not info:
-                print_error(
-                    _("Package '{pkg}' not found in AUR or official repos.").format(
-                        pkg=pkg_name
+            if info:
+                pkg_info = info[0]
+            else:
+                selected = None
+                providers = find_aur_providers(dep_spec)
+                if providers:
+                    selected = select_aur_provider(
+                        dep_spec,
+                        providers,
+                        kind="provides",
+                        auto_confirm=self.auto_confirm,
                     )
-                )
-                sys.exit(1)
-            self.aur_info_cache[pkg_name] = info[0]
+                if selected is None and not providers:
+                    replacements = find_aur_replacements(pkg_name)
+                    if replacements:
+                        selected = select_aur_provider(
+                            pkg_name,
+                            replacements,
+                            kind="replaces",
+                            auto_confirm=self.auto_confirm,
+                        )
+                if selected is None:
+                    print_error(
+                        _("Package '{pkg}' not found in AUR or official repos.").format(
+                            pkg=pkg_name
+                        )
+                    )
+                    sys.exit(1)
+                pkg_info = selected
+            self.aur_info_cache[pkg_name] = pkg_info
 
         pkg_info = self.aur_info_cache[pkg_name]
-        base = pkg_info.get("PackageBase", pkg_name)
+        real_name = pkg_info.get("Name", pkg_name)
+        if real_name != pkg_name:
+            if real_name in self.visiting:
+                raise CyclicDependencyError(path + [real_name])
+            if real_name in self.visited:
+                self.visited.add(pkg_name)
+                return
+            self.aur_info_cache[real_name] = pkg_info
+
+        base = pkg_info.get("PackageBase", real_name)
 
         if base not in self.package_bases:
             self.package_bases[base] = set()
             self.base_to_info[base] = pkg_info
-        self.package_bases[base].add(pkg_name)
+        self.package_bases[base].add(real_name)
 
         self.visiting.add(pkg_name)
+        if real_name != pkg_name:
+            self.visiting.add(real_name)
 
         deps = (
             pkg_info.get("Depends", [])
@@ -849,16 +1076,15 @@ class AurResolver:
             + pkg_info.get("CheckDepends", [])
         )
 
-        clean_deps = []
-        for d in deps:
-            clean_name = d.split(">")[0].split("<")[0].split("=")[0].strip()
-            clean_deps.append(clean_name)
+        for dep in deps:
+            clean_spec = str(dep).strip()
+            if clean_spec:
+                self._visit(clean_spec, force_visit=False, path=path + [real_name])
 
-        for dep in clean_deps:
-            self._visit(dep, force_visit=False, path=path + [pkg_name])
-
-        self.visiting.remove(pkg_name)
+        self.visiting.discard(pkg_name)
+        self.visiting.discard(real_name)
         self.visited.add(pkg_name)
+        self.visited.add(real_name)
 
         if base not in [p.get("PackageBase", p["Name"]) for p in self.queue]:
             self.queue.append(self.base_to_info[base])
@@ -912,7 +1138,7 @@ class AurInstaller:
         pacman_noconfirm = auto_confirm if confirm_pacman is None else confirm_pacman
 
         if build_queue is None:
-            resolver = AurResolver()
+            resolver = AurResolver(auto_confirm=auto_confirm)
             with ui.status(f"[blue]{_('Resolving AUR dependencies...')}[/blue]"):
                 try:
                     build_queue = resolver.resolve(packages)

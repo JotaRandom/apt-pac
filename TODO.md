@@ -78,7 +78,7 @@
 
 ### AUR Enhancements
 - [x] **Conflict Detection**: Detect conflicts between AUR packages (and with official/installed packages) before building
-- [ ] **Provides/Replaces Handling**: Check provides lists before declaring "not found"
+- [x] **Provides/Replaces Handling**: Check provides and replaces lists (official repos + AUR RPC v5) before declaring "not found"
 - [x] **PKGBUILD Review Prompts**: Security-focused review before building untrusted code
 - [x] **VCS Package Updates**: Smart version checking for `-git`, `-svn`, `-hg`, `-bzr`, `-darcs` packages
 - [ ] **Out-of-date Flagging**: Integration with AUR's flag system

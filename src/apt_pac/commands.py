@@ -2214,6 +2214,40 @@ def _cmd_install(
         elif aur.get_aur_info([pkg]):
             aur_pkgs.append(pkg)
         else:
+            rep = alpm_helper.find_official_replacement(pkg)
+            if rep is not None:
+                console.print(
+                    f"[magenta]{_('N:')}[/magenta] "
+                    + _(
+                        "Package '{pkg}' is replaced by official package '{replacement}'."
+                    ).format(pkg=escape(pkg), replacement=escape(rep.name)),
+                    highlight=False,
+                )
+                official_pkgs.append(rep.name)
+                continue
+
+            providers = aur.find_aur_providers(pkg)
+            if providers:
+                chosen = aur.select_aur_provider(
+                    pkg, providers, kind="provides", auto_confirm=auto_confirm
+                )
+                if chosen is None:
+                    print_info(_("Aborted."))
+                    sys.exit(0)
+                aur_pkgs.append(chosen["Name"])
+                continue
+
+            replacements = aur.find_aur_replacements(pkg)
+            if replacements:
+                chosen = aur.select_aur_provider(
+                    pkg, replacements, kind="replaces", auto_confirm=auto_confirm
+                )
+                if chosen is None:
+                    print_info(_("Aborted."))
+                    sys.exit(0)
+                aur_pkgs.append(chosen["Name"])
+                continue
+
             console.print(
                 f"[bold red]{_('E:')}[/bold red] {_('Unable to locate package')} {escape(pkg)}"
             )
@@ -3995,15 +4029,20 @@ def execute_command(apt_cmd, extra_args):
     show_output_mode = config.get("ui", "show_output", "apt-pac")
 
     if apt_cmd in ["install"] and (is_simulation or show_output_mode != "pacman"):
+        summary_targets = (
+            resolved_cmd[2:]
+            if len(resolved_cmd) > 2 and resolved_cmd[:2] == ["pacman", "-S"]
+            else extra_args
+        )
         if is_simulation:
             if is_local_install:
                 print_info(f"{_('Simulation:')} pacman -U {' '.join(extra_args)}")
             else:
-                show_summary(apt_cmd, extra_args, auto_confirm=True)
+                show_summary(apt_cmd, summary_targets, auto_confirm=True)
             return
         if not is_local_install:
             summary_result = show_summary(
-                apt_cmd, extra_args, auto_confirm=auto_confirm
+                apt_cmd, summary_targets, auto_confirm=auto_confirm
             )
             if (summary_result or auto_confirm) and "--noconfirm" not in resolved_cmd:
                 resolved_cmd.append("--noconfirm")
