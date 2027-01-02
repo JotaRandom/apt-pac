@@ -9,7 +9,7 @@ _apt_pac_completion() {
     commands="update upgrade dist-upgrade full-upgrade install reinstall remove purge autoremove \
               search show list depends rdepends policy madison source build-dep showsrc \
               check clean autoclean stats edit-sources config file-search changelog scripts \
-              apt-mark pkgnames dotty apt-key key add-repository download help news moo pacman config-diff pacdiff"
+              apt-mark mark pkgnames dotty apt-key key add-repository download help news moo pacman config-diff pacdiff"
 
     opts="-h --help -v --version -y --yes --assume-yes -q --quiet --verbose -s --simulate --dry-run \
           --download-only -f --fix-broken --no-install-recommends --only-upgrade --official --aur --aur-only \
@@ -29,7 +29,7 @@ _apt_pac_completion() {
             fi
             return 0
             ;;
-        apt-mark)
+        apt-mark|mark)
             COMPREPLY=( $(compgen -W "auto manual showhold hold unhold" -- ${cur}) )
             return 0
             ;;

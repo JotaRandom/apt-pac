@@ -50,6 +50,7 @@ complete -f -c apt-pac -n '__fish_apt_pac_needs_command' -a file-search -d 'Sear
 complete -f -c apt-pac -n '__fish_apt_pac_needs_command' -a changelog -d 'View package changelog'
 complete -f -c apt-pac -n '__fish_apt_pac_needs_command' -a scripts -d 'View package scripts'
 complete -f -c apt-pac -n '__fish_apt_pac_needs_command' -a apt-mark -d 'Mark packages as auto/manual or show IgnorePkg holds'
+complete -f -c apt-pac -n '__fish_apt_pac_needs_command' -a mark -d 'Alias for apt-mark'
 complete -f -c apt-pac -n '__fish_apt_pac_needs_command' -a pkgnames -d 'List package names'
 complete -f -c apt-pac -n '__fish_apt_pac_needs_command' -a dotty -d 'Generate dependency graph'
 complete -f -c apt-pac -n '__fish_apt_pac_needs_command' -a apt-key -d 'Manage GPG keys'
@@ -99,6 +100,7 @@ complete -f -c apt-pac -n '__fish_apt_pac_using_command dotty' -a '(__fish_print
 complete -f -c apt-pac -n '__fish_apt_pac_using_command download' -a '(__fish_print_packages)'
 
 complete -f -c apt-pac -n '__fish_apt_pac_using_command apt-mark' -a 'auto manual showhold hold unhold'
+complete -f -c apt-pac -n '__fish_apt_pac_using_command mark' -a 'auto manual showhold hold unhold'
 complete -f -c apt-pac -n '__fish_apt_pac_using_command apt-key' -a 'add list del delete remove adv'
 complete -f -c apt-pac -n '__fish_apt_pac_using_command key' -a 'add list del delete remove adv'
 complete -f -c apt-pac -n '__fish_apt_pac_using_command list' -a '--installed --upgradable --manual-installed --all-versions --repo'

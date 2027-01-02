@@ -634,7 +634,7 @@ def show_help():
         ("scripts", _("show package install/removal scripts")),
         ("changelog", _("view package changelog")),
         ("policy", _("show package version and candidate information")),
-        ("apt-mark", _("mark packages as auto/manual or list IgnorePkg holds")),
+        ("apt-mark, mark", _("mark packages as auto/manual or list IgnorePkg holds")),
         ("check", _("verify package database and system integrity")),
         ("pkgnames", _("list all available package names")),
         ("stats", _("show package statistics")),

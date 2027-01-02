@@ -98,6 +98,7 @@ COMMAND_MAP = {
     "reinstall": ["-S"],
     "policy": ["-Si"],
     "apt-mark": ["-D"],
+    "mark": ["-D"],  # Alias for apt-mark
     "download": ["-Sw"],
     "changelog": ["-Qc"],
     # Advanced commands
@@ -136,6 +137,7 @@ NEED_SUDO = {
     "autoclean",
     "edit-sources",
     "apt-mark",
+    "mark",
     "download",
 }
 
@@ -2708,8 +2710,40 @@ def _cmd_policy(extra_args) -> None:
 
 
 def _cmd_apt_mark(extra_args, quiet_level: int = 0) -> list[str] | None:
-    if not extra_args:
-        print_info(_("Usage: apt-mark [auto|manual|showhold|hold|unhold] [package]"))
+    if not extra_args or "-h" in extra_args or "--help" in extra_args:
+        console.print(
+            f"[bold]{_('Usage:')}[/bold] apt-pac mark|apt-mark <{_('subcommand')}> \\[{_('package')}...]"
+        )
+        console.print(f"\n[bold]{_('Subcommands:')}[/bold]")
+        opts_table = Table.grid(padding=(0, 2))
+        opts_table.add_column(style="bold green", no_wrap=True)
+        opts_table.add_column(overflow="fold")
+        opts_table.add_row(
+            "auto <pkg>...",
+            _("Mark packages as automatically installed (pacman -D --asdeps)"),
+        )
+        opts_table.add_row(
+            "manual <pkg>...",
+            _("Mark packages as manually installed (pacman -D --asexplicit)"),
+        )
+        opts_table.add_row(
+            r"showhold \[pattern]...",
+            _("List packages held via IgnorePkg in /etc/pacman.conf"),
+        )
+        opts_table.add_row(
+            r"hold \[pkg]...",
+            _("Show how to hold packages using IgnorePkg in /etc/pacman.conf"),
+        )
+        opts_table.add_row(
+            r"unhold \[pkg]...",
+            _("Show how to remove packages from IgnorePkg in /etc/pacman.conf"),
+        )
+        console.print(Padding(opts_table, (0, 0, 0, 2)))
+        console.print(
+            f"\n[magenta]{_('N:')}[/magenta] "
+            + _("Alias: 'apt-pac mark' is equivalent to 'apt-pac apt-mark'."),
+            highlight=False,
+        )
         return None
     sub = extra_args[0]
     pkgs = extra_args[1:]
@@ -4104,8 +4138,11 @@ def execute_command(apt_cmd, extra_args):
         )
 
     # Handle privilege check (Strict APT style) - skip in simulation mode
-    is_readonly_apt_mark = apt_cmd == "apt-mark" and (
-        not extra_args or extra_args[0] in ("showhold", "hold", "unhold")
+    is_readonly_apt_mark = apt_cmd in ("apt-mark", "mark") and (
+        not extra_args
+        or extra_args[0] in ("showhold", "hold", "unhold", "-h", "--help")
+        or "-h" in extra_args
+        or "--help" in extra_args
     )
     if (
         apt_cmd in NEED_SUDO
@@ -4171,7 +4208,7 @@ def execute_command(apt_cmd, extra_args):
     elif apt_cmd == "policy":
         _cmd_policy(extra_args)
         return
-    elif apt_cmd == "apt-mark":
+    elif apt_cmd in ("apt-mark", "mark"):
         pacman_cmd = _cmd_apt_mark(extra_args, quiet_level=quiet_level)
         if pacman_cmd is None:
             return

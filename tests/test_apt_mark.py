@@ -162,6 +162,47 @@ class TestAptMark(unittest.TestCase):
             updates, [{"name": "normal-pkg", "current": "1.0-1", "new": "2.0-1"}]
         )
 
+    def test_mark_alias_and_quick_help_non_root(self):
+        for cmd, args in (
+            ("mark", []),
+            ("mark", ["--help"]),
+            ("apt-mark", ["-h"]),
+        ):
+            buf, con = _con()
+            with (
+                patch("apt_pac.commands.get_config", return_value=self.mock_cfg),
+                patch("apt_pac.commands.console", con),
+                patch("os.getuid", return_value=1000, create=True),
+            ):
+                commands.execute_command(cmd, args)
+            out = buf.getvalue()
+            self.assertIn("Usage:", out)
+            self.assertIn("Subcommands:", out)
+            for sub in ("auto", "manual", "showhold", "hold", "unhold", "IgnorePkg"):
+                self.assertIn(sub, out)
+
+        buf_sh, con_sh = _con()
+        with (
+            patch("apt_pac.commands.get_config", return_value=self.mock_cfg),
+            patch("apt_pac.commands.console", con_sh),
+            patch("os.getuid", return_value=1000, create=True),
+            patch(
+                "apt_pac.commands.alpm_helper.get_pacman_conf",
+                return_value=["linux"],
+            ),
+        ):
+            commands.execute_command("mark", ["showhold"])
+        self.assertIn("linux", buf_sh.getvalue())
+
+        with (
+            patch("apt_pac.commands.get_config", return_value=self.mock_cfg),
+            patch("apt_pac.commands.console"),
+            patch("os.getuid", return_value=1000, create=True),
+        ):
+            with self.assertRaises(SystemExit) as cm:
+                commands.execute_command("mark", ["auto", "foo"])
+            self.assertEqual(cm.exception.code, 100)
+
 
 if __name__ == "__main__":
     unittest.main()

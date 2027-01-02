@@ -101,12 +101,12 @@ Remove orphaned packages that are no longer required
 .br
 Identifies and removes packages that were installed as dependencies but are no longer required by any installed package (pacman -Rns $(pacman -Qdtq)). This helps keep the system clean of unused libraries and tools.
 .TP
-.B apt\-mark \fI[auto|manual|showhold|hold|unhold]\fR \fIPACKAGE\fR...
+.B apt\-mark\fR, \fBmark \fI[auto|manual|showhold|hold|unhold]\fR \fIPACKAGE\fR...
 (pacman -D --asdeps/--asexplicit, or IgnorePkg)
 .br
 Mark packages as automatically/manually installed, or inspect IgnorePkg holds.
 .br
-Modifies the installation reason for the specified packages. 'auto' marks a package as installed as a dependency (pacman -D --asdeps), making it eligible for autoremoval if no other package needs it. 'manual' marks it as explicitly installed (pacman -D --asexplicit), preventing it from being automatically removed. 'showhold' reads IgnorePkg from /etc/pacman.conf (read-only, no root required) and lists ignored packages with a short note explaining Arch's IgnorePkg behavior. Because pacman has no native hold flag, 'hold' and 'unhold' display concise guidance on managing IgnorePkg and warn that partial upgrades are unsupported.
+Running without arguments or with \fB-h\fR/\fB--help\fR prints a quick summary of subcommands. Modifies the installation reason for the specified packages. 'auto' marks a package as installed as a dependency (pacman -D --asdeps), making it eligible for autoremoval if no other package needs it. 'manual' marks it as explicitly installed (pacman -D --asexplicit), preventing it from being automatically removed. 'showhold' reads IgnorePkg from /etc/pacman.conf (read-only, no root required) and lists ignored packages with a short note explaining Arch's IgnorePkg behavior. Because pacman has no native hold flag, 'hold' and 'unhold' display concise guidance on managing IgnorePkg and warn that partial upgrades are unsupported.
 .TP
 .B download \fIPACKAGE\fR...
 (pacman -Sw)
