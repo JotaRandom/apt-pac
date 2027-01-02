@@ -13,7 +13,7 @@ from pathlib import Path
 
 from rich.markup import escape
 
-from . import __version__, ui
+from . import __version__, ui, vcs
 from .config import get_config
 from .i18n import _
 from .ui import print_error, print_info, print_transaction_summary
@@ -344,7 +344,7 @@ def version_compare(ver1: str, ver2: str) -> int:
     return pyalpm.vercmp(ver1, ver2)
 
 
-def check_updates(verbose=False) -> list[dict]:
+def check_updates(verbose=False, check_vcs: bool | None = None) -> list[dict]:
     installed_aur = get_installed_aur_packages()
     if not installed_aur:
         return []
@@ -357,12 +357,14 @@ def check_updates(verbose=False) -> list[dict]:
     installed_map = get_installed_packages()
 
     updates = []
+    all_aur_info: list[dict] = []
     chunk_size = 50
 
     for i in range(0, len(installed_aur), chunk_size):
         chunk = installed_aur[i : i + chunk_size]
         try:
             aur_info_list = get_aur_info(chunk)
+            all_aur_info.extend(aur_info_list)
 
             for info in aur_info_list:
                 name = info["Name"]
@@ -376,6 +378,35 @@ def check_updates(verbose=False) -> list[dict]:
                 print_error(
                     _("Error checking updates for chunk: {error}").format(error=e)
                 )
+
+    do_vcs = (
+        get_config().get("defaults", "check_vcs_updates", True)
+        if check_vcs is None
+        else check_vcs
+    )
+    if do_vcs:
+        updating_names = {u["name"] for u in updates}
+        vcs_candidates = [
+            info
+            for info in all_aur_info
+            if info.get("Name")
+            and vcs.is_vcs_package(info["Name"])
+            and info["Name"] not in updating_names
+        ]
+        if vcs_candidates:
+            cache_dir = get_config().get_cache_dir()
+            local_aur_dir = (
+                cache_dir / "sources" / "aur" if cache_dir is not None else None
+            )
+            updates.extend(
+                vcs.check_vcs_updates(
+                    vcs_candidates,
+                    installed_map,
+                    verbose=verbose,
+                    local_aur_dir=local_aur_dir,
+                )
+            )
+        vcs.prune_vcs_db(set(installed_aur))
 
     return updates
 
@@ -666,6 +697,7 @@ class AurInstaller:
 
         final_batch_paths = []
         final_batch_names = []
+        final_vcs_entries: list[tuple[str, Path, dict]] = []
 
         queue_deps = {}
         for i, pkg in enumerate(build_queue):
@@ -684,6 +716,7 @@ class AurInstaller:
         for i, pkg in enumerate(build_queue):
             pkg_name = pkg["Name"]
             base = pkg.get("PackageBase", pkg_name)
+            pkg_dir = self.build_dir / base
             base_names = (
                 self.resolver.package_bases.get(base, {pkg_name})
                 if self.resolver and hasattr(self.resolver, "package_bases")
@@ -719,9 +752,13 @@ class AurInstaller:
                         )
                     )
                     sys.exit(1)
+                if vcs.is_vcs_package(pkg_name):
+                    vcs.record_installed_vcs(pkg_name, pkg_dir, pkg)
             else:
                 final_batch_paths.extend(built_files)
                 final_batch_names.append(pkg_name)
+                if vcs.is_vcs_package(pkg_name):
+                    final_vcs_entries.append((pkg_name, pkg_dir, pkg))
 
         if final_batch_paths:
             cmd = ["pacman", "-U", "--needed"] + [str(f) for f in final_batch_paths]
@@ -732,6 +769,8 @@ class AurInstaller:
             if not run_pacman_with_apt_output(cmd, show_hooks=True):
                 print_error(_("Failed to install final packages"))
                 sys.exit(1)
+            for v_name, v_dir, v_info in final_vcs_entries:
+                vcs.record_installed_vcs(v_name, v_dir, v_info)
 
     def _collect_built_packages(self, pkg_dir: Path, name: str) -> list[Path]:
         all_pkg_files = list(pkg_dir.glob("*.pkg.tar.*"))

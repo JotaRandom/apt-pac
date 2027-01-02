@@ -47,6 +47,9 @@ show_pacman_command = false
 # Always sync file database (-Fy) during upgrade
 always_sync_files = true
 
+# Check upstream revisions for AUR VCS packages (-git, -svn, -hg, -bzr, -darcs)
+check_vcs_updates = true
+
 [directories]
 # Custom cache directory (empty = auto-detect)
 # If set, overrides XDG fallback logic

@@ -61,6 +61,8 @@ _apt_pac() {
         '--official[Only official repositories]'
         '--aur[Only AUR]'
         '--aur-only[Only AUR]'
+        '--devel[Check AUR VCS (-git/-svn/-hg) packages for upstream updates]'
+        '--no-devel[Skip upstream checks for AUR VCS packages]'
         '(-v --version)'{-v,--version}'[Show version]'
         '(-h --help)'{-h,--help}'[Show help]'
     )

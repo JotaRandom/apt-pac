@@ -80,7 +80,7 @@
 - [ ] **Conflict Detection**: Detect conflicts between AUR packages before building
 - [ ] **Provides/Replaces Handling**: Check provides lists before declaring "not found"
 - [x] **PKGBUILD Review Prompts**: Security-focused review before building untrusted code
-- [ ] **VCS Package Updates**: Smart version checking for `-git`, `-svn`, `-hg` packages
+- [x] **VCS Package Updates**: Smart version checking for `-git`, `-svn`, `-hg`, `-bzr`, `-darcs` packages
 - [ ] **Out-of-date Flagging**: Integration with AUR's flag system
 
 ### Package Management

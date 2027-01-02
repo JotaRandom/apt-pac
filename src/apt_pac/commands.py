@@ -3367,6 +3367,7 @@ def _cmd_upgrade(
     force_colors,
     only_official,
     only_aur,
+    check_vcs: bool | None = None,
 ) -> None:
     run_official = True
     run_aur = True
@@ -3406,7 +3407,11 @@ def _cmd_upgrade(
                     pass
         if run_aur:
             try:
-                aur_updates = aur.check_updates(verbose=verbose)
+                aur_updates = (
+                    aur.check_updates(verbose=verbose)
+                    if check_vcs is None
+                    else aur.check_updates(verbose=verbose, check_vcs=check_vcs)
+                )
                 if aur_updates:
                     aur_candidates = [u["name"] for u in aur_updates]
                     aur.AurInstaller().install(
@@ -3432,7 +3437,11 @@ def _cmd_upgrade(
 
     if run_aur:
         try:
-            aur_updates = aur.check_updates(verbose=verbose)
+            aur_updates = (
+                aur.check_updates(verbose=verbose)
+                if check_vcs is None
+                else aur.check_updates(verbose=verbose, check_vcs=check_vcs)
+            )
             if aur_updates:
                 aur_candidates = [u["name"] for u in aur_updates]
                 resolver = aur.AurResolver()
@@ -3447,15 +3456,17 @@ def _cmd_upgrade(
                     aur_build_queue, resolver.official_deps
                 )
 
-                candidate_set = set(aur_candidates)
+                update_map = {u["name"]: u for u in aur_updates}
                 for name, ver in full_aur_info:
-                    if name in candidate_set:
-                        old_ver = _("unknown")
-                        for u in aur_updates:
-                            if u["name"] == name:
-                                old_ver = u.get("current", _("unknown"))
-                                break
-                        aur_upgrades.append((name, old_ver, ver))
+                    if name in update_map:
+                        upd = update_map[name]
+                        old_ver = upd.get("current", _("unknown"))
+                        new_ver = (
+                            upd["new"]
+                            if upd.get("vcs") and upd.get("new")
+                            else ver
+                        )
+                        aur_upgrades.append((name, old_ver, new_ver))
                     else:
                         aur_new.append((name, ver))
             else:
@@ -3663,6 +3674,14 @@ def execute_command(apt_cmd, extra_args):
     if "--aur-only" in extra_args:
         only_aur = True
         extra_args.remove("--aur-only")
+
+    check_vcs: bool | None = None
+    if "--devel" in extra_args or "--vcs" in extra_args:
+        check_vcs = True
+        extra_args = [a for a in extra_args if a not in ("--devel", "--vcs")]
+    if "--no-devel" in extra_args or "--no-vcs" in extra_args:
+        check_vcs = False
+        extra_args = [a for a in extra_args if a not in ("--no-devel", "--no-vcs")]
 
     aur_by = None
     for arg in list(extra_args):
@@ -4066,6 +4085,7 @@ def execute_command(apt_cmd, extra_args):
                 force_colors,
                 only_official,
                 only_aur,
+                check_vcs=check_vcs,
             )
             return
         _cmd_exec_transaction(

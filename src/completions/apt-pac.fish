@@ -75,6 +75,8 @@ complete -f -c apt-pac -l only-upgrade -d 'Only upgrade installed packages'
 complete -f -c apt-pac -l official -d 'Only official repositories'
 complete -f -c apt-pac -l aur -d 'Only AUR'
 complete -f -c apt-pac -l aur-only -d 'Only AUR'
+complete -f -c apt-pac -l devel -d 'Check AUR VCS packages for upstream updates'
+complete -f -c apt-pac -l no-devel -d 'Skip upstream checks for AUR VCS packages'
 complete -f -c apt-pac -s v -l version -d 'Show version'
 complete -f -c apt-pac -s h -l help -d 'Show help'
 

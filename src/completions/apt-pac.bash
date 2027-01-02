@@ -12,7 +12,8 @@ _apt_pac_completion() {
               apt-mark pkgnames dotty apt-key key add-repository download help news moo pacman config-diff pacdiff"
 
     opts="-h --help -v --version -y --yes --assume-yes -q --quiet --verbose -s --simulate --dry-run \
-          --download-only -f --fix-broken --no-install-recommends --only-upgrade --official --aur --aur-only"
+          --download-only -f --fix-broken --no-install-recommends --only-upgrade --official --aur --aur-only \
+          --devel --no-devel"
 
     case "${prev}" in
         install|reinstall|remove|purge|show|depends|rdepends|policy|madison|source|build-dep|showsrc|file-search|changelog|scripts|dotty|download)

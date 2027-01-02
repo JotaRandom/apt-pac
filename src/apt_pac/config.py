@@ -38,6 +38,7 @@ DEFAULT_CONFIG = {
     },
     "defaults": {
         "always_sync_files": True,
+        "check_vcs_updates": True,
     },
     "directories": {
         "cache_dir": "",  # Empty = auto-detect with XDG fallback
@@ -96,6 +97,9 @@ show_pacman_command = false
 [defaults]
 # Always sync file database (-Fy) during upgrade
 always_sync_files = true
+
+# Check upstream revisions for AUR VCS packages (-git, -svn, -hg, -bzr, -darcs)
+check_vcs_updates = true
 
 [directories]
 # Custom cache directory (empty = auto-detect)
@@ -342,12 +346,11 @@ class Config:
                 ]["warn_partial_upgrades"]
 
         if "defaults" in config and isinstance(config["defaults"], dict):
-            if "always_sync_files" in config["defaults"] and not isinstance(
-                config["defaults"]["always_sync_files"], bool
-            ):
-                config["defaults"]["always_sync_files"] = DEFAULT_CONFIG["defaults"][
-                    "always_sync_files"
-                ]
+            for bkey in ("always_sync_files", "check_vcs_updates"):
+                if bkey in config["defaults"] and not isinstance(
+                    config["defaults"][bkey], bool
+                ):
+                    config["defaults"][bkey] = DEFAULT_CONFIG["defaults"][bkey]
 
         if "performance" in config and isinstance(config["performance"], dict):
             if "rpc_cache_ttl" in config["performance"]:

@@ -34,11 +34,9 @@ Performs a full system upgrade (pacman -Syu). It retrieves the latest package li
 .br
 On Arch Linux, partial upgrades are unsupported, so this command upgrades the entire system.
 .br
-On Arch Linux, partial upgrades are unsupported, so this command upgrades the entire system.
+\fBAUR Support:\fR After the main upgrade, apt-pac checks for updates to installed AUR packages (including VCS packages ending in \fI-git\fR, \fI-svn\fR, \fI-hg\fR, \fI-bzr\fR, or \fI-darcs\fR). If found, it prompts to build and install them. Use \fB-y\fR to auto-confirm both system and AUR upgrades.
 .br
-\fBAUR Support:\fR After the main upgrade, apt-pac checks for updates to installed AUR packages. If found, it prompts to build and install them. Use \fB-y\fR to auto-confirm both system and AUR upgrades.
-.br
-\fBSelective Upgrades:\fR Use \fB--official\fR to skip AUR checks, or \fB--aur\fR to skip official package upgrades (pacman -Syu). Note that \fBdist-upgrade\fR ignores these flags.
+\fBSelective Upgrades:\fR Use \fB--official\fR to skip AUR checks, or \fB--aur\fR to skip official package upgrades (pacman -Syu). Use \fB--devel\fR / \fB--no-devel\fR to force or skip upstream revision checks for AUR VCS packages (default controlled by \fIcheck_vcs_updates\fR in \fIconfig.toml\fR). Note that \fBdist-upgrade\fR ignores \fB--official\fR and \fB--aur\fR.
 .TP
 .B full\-upgrade, dist\-upgrade
 (pacman -Syu)
