@@ -714,10 +714,7 @@ def get_short_url(url):
     import urllib.parse
 
     parsed = urllib.parse.urlparse(url)
-    short_url = f"{parsed.scheme}://{parsed.netloc}/"
-    if not short_url.endswith("/"):
-        short_url += "/"
-    return short_url
+    return f"{parsed.scheme}://{parsed.netloc}/"
 
 
 def sync_databases(cmd=None, quiet=0, include_aur=True):
@@ -984,9 +981,6 @@ def simulate_apt_download_output(pacman_cmd, config):
             short_url = f"{parsed.scheme}://{parsed.netloc}/"
             if parsed.scheme == "file":
                 short_url = f"[{_('in cache')}]"
-
-            if not short_url.endswith("/") and parsed.scheme != "file":
-                short_url += "/"
 
             # Parse filename
             # Heuristic: strip known extensions, then reverse split

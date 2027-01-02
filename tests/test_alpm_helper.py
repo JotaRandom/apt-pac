@@ -30,7 +30,6 @@ def _fake_pkg(
     installdate=1700000100,
     reason=pyalpm.PKG_REASON_EXPLICIT,
     has_scriptlet=False,
-    validation=None,
     db_name="core",
     required_by=None,
     optional_for=None,
@@ -57,15 +56,12 @@ def _fake_pkg(
         installdate=installdate,
         reason=reason,
         has_scriptlet=has_scriptlet,
-        validation=validation,
         db=types.SimpleNamespace(name=db_name) if db_name else None,
         md5sum=md5sum,
         sha256sum=sha256sum,
         compute_requiredby=lambda: required_by or [],
         compute_optionalfor=lambda: optional_for or [],
     )
-    if validation is not None:
-        pkg.validation = validation
     return pkg
 
 
@@ -253,37 +249,28 @@ class TestCleanCacheAndFormatting:
         local_pkg = _fake_pkg(
             reason=pyalpm.PKG_REASON_DEPEND,
             has_scriptlet=True,
-            validation=1 | 2 | 4 | 8,
             required_by=["parent"],
             optional_for=["optparent"],
         )
-        with patch.multiple(
-            pyalpm,
-            create=True,
-            PKG_VALIDATION_NONE=1,
-            PKG_VALIDATION_MD5SUM=2,
-            PKG_VALIDATION_SHA256SUM=4,
-            PKG_VALIDATION_SIGNATURE=8,
+        local_out = alpm_helper.format_local_package(local_pkg)
+        assert "Installed as a dependency" in local_out
+        assert "Install Script  : Yes" in local_out
+        assert "Validated By    : None" in local_out
+
+        with patch.object(alpm_helper, "get_package", return_value=sync_pkg):
+            txt, src = alpm_helper.get_package_info_formatted("foo")
+            assert src == "sync" and "core" in txt
+
+        with patch.object(alpm_helper, "get_package", return_value=None), patch.object(
+            alpm_helper, "get_local_package", return_value=local_pkg
         ):
-            local_out = alpm_helper.format_local_package(local_pkg)
-            assert "Installed as a dependency" in local_out
-            assert "Install Script  : Yes" in local_out
-            assert "MD5 Sum" in local_out and "SHA256 Sum" in local_out and "Signature" in local_out
+            txt, src = alpm_helper.get_package_info_formatted("foo")
+            assert src == "local" and "Install Script" in txt
 
-            with patch.object(alpm_helper, "get_package", return_value=sync_pkg):
-                txt, src = alpm_helper.get_package_info_formatted("foo")
-                assert src == "sync" and "core" in txt
-
-            with patch.object(alpm_helper, "get_package", return_value=None), patch.object(
-                alpm_helper, "get_local_package", return_value=local_pkg
-            ):
-                txt, src = alpm_helper.get_package_info_formatted("foo")
-                assert src == "local" and "Install Script" in txt
-
-            with patch.object(alpm_helper, "get_package", return_value=None), patch.object(
-                alpm_helper, "get_local_package", return_value=None
-            ):
-                assert alpm_helper.get_package_info_formatted("missing") == (None, None)
+        with patch.object(alpm_helper, "get_package", return_value=None), patch.object(
+            alpm_helper, "get_local_package", return_value=None
+        ):
+            assert alpm_helper.get_package_info_formatted("missing") == (None, None)
 
     def test_available_updates_ignore_group_and_all_repo_packages(self):
         p_grp = _fake_pkg("grp-pkg", version="1.0-1", groups=["ignored-grp"])

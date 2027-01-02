@@ -673,18 +673,8 @@ def format_local_package(pkg) -> str:
     )
     lines.append(f"Install Script  : {has_script}")
 
-    # Validated By
-    validation = []
-    if hasattr(pkg, "validation"):
-        if pkg.validation & pyalpm.PKG_VALIDATION_NONE:
-            validation.append("None")
-        if pkg.validation & pyalpm.PKG_VALIDATION_MD5SUM:
-            validation.append("MD5 Sum")
-        if pkg.validation & pyalpm.PKG_VALIDATION_SHA256SUM:
-            validation.append("SHA256 Sum")
-        if pkg.validation & pyalpm.PKG_VALIDATION_SIGNATURE:
-            validation.append("Signature")
-    lines.append(f"Validated By    : {' '.join(validation) if validation else 'None'}")
+    # Validated By (pyalpm does not expose Package.validation or PKG_VALIDATION_* constants)
+    lines.append("Validated By    : None")
 
     return "\n".join(lines)
 
