@@ -1115,12 +1115,16 @@ class TotalCountColumn(ProgressColumn):
 class CandyBar:
     """Renderable for the Candy Progress Bar."""
 
-    def __init__(self, completed, total, time_t):
+    def __init__(self, completed, total, time_t, width=None):
         self.completed = completed
         self.total = total
         self.time_t = time_t
+        self.width = width
 
     def __rich_measure__(self, console, options):
+        if self.width is not None:
+            target = max(1, min(self.width, options.max_width))
+            return Measurement(target, target)
         # Allow full expansion (ratio=1 handles distribution)
         # We rely on neighbors being hardened (min_width) to prevent crushing.
         return Measurement(1, options.max_width)
@@ -1128,7 +1132,11 @@ class CandyBar:
     def __rich_console__(
         self, console: Console, options: ConsoleOptions
     ) -> RenderResult:
-        width = options.max_width
+        width = (
+            min(self.width, options.max_width)
+            if self.width is not None
+            else options.max_width
+        )
         if width < 3:
             yield Text("")
             return
@@ -1185,7 +1193,7 @@ class CandyBarColumn(ProgressColumn):
         self.bar_width = bar_width
 
     def render(self, task) -> RenderableType:
-        return CandyBar(task.completed, task.total, task.get_time())
+        return CandyBar(task.completed, task.total, task.get_time(), width=self.bar_width)
 
 
 _PROMPT_RE = re.compile(
@@ -1430,7 +1438,10 @@ def run_pacman_with_apt_output(
             ),
             TotalCountColumn(),
             CandyBarColumn(bar_width=None),
-            TextColumn("[white]{task.percentage:>3.0f}%"),
+            TextColumn(
+                "[white]{task.percentage:>3.0f}%",
+                table_column=Column(no_wrap=True, min_width=4),
+            ),
         )
 
         try:
@@ -1439,6 +1450,7 @@ def run_pacman_with_apt_output(
                     *progress_columns,
                     console=console,
                     transient=True,
+                    expand=True,
                     disable=True,
                 )
                 if quiet >= 1
@@ -1446,6 +1458,7 @@ def run_pacman_with_apt_output(
                     *progress_columns,
                     console=console,
                     transient=True,
+                    expand=True,
                 )
             ) as progress:
                 # APT style: Description [0/10] [#####] 0%

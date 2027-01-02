@@ -61,10 +61,11 @@ class TestProgressBar(unittest.TestCase):
 
             self.assertTrue(success)
 
-            # Verify Progress initialized with correct columns
+            # Verify Progress initialized with correct columns and expand=True
             # TextColumn(desc), TotalCountColumn, CandyBarColumn, TextColumn(pct)
-            args, _kwargs = MockProgress.call_args
+            args, kwargs = MockProgress.call_args
             self.assertTrue(len(args) >= 4)
+            self.assertTrue(kwargs.get("expand"))
 
             # Verify add_task called with total=2
             mock_progress_instance.add_task.assert_called_with(
@@ -137,6 +138,77 @@ class TestProgressBar(unittest.TestCase):
                 has_multi,
                 f"Failed to parse 'multilib.db downloading...'. Updates: {desc_updates}",
             )
+
+    def test_progress_bar_fits_terminal_width_and_explicit_bar_width(self):
+        from rich.cells import cell_len
+        from rich.progress import Progress, TextColumn
+        from rich.table import Column
+
+        for w in (40, 60, 80, 100, 120):
+            buf = io.StringIO()
+            con = Console(
+                file=buf,
+                width=w,
+                height=24,
+                force_terminal=True,
+                color_system=None,
+            )
+            desc_min = min(18, max(8, w // 4))
+            desc_max = max(12, min(32, w // 3))
+            cols = (
+                TextColumn(
+                    "[bold blue]{task.description}",
+                    table_column=Column(
+                        no_wrap=True,
+                        min_width=desc_min,
+                        max_width=desc_max,
+                        overflow="ellipsis",
+                    ),
+                ),
+                commands.TotalCountColumn(),
+                commands.CandyBarColumn(bar_width=None),
+                TextColumn(
+                    "[white]{task.percentage:>3.0f}%",
+                    table_column=Column(no_wrap=True, min_width=4),
+                ),
+            )
+            prog = Progress(*cols, console=con, transient=True, expand=True)
+            tid = prog.add_task(
+                "Downloading linux-firmware-20260101.pkg.tar.zst 45%", total=10
+            )
+            prog.update(tid, completed=3)
+            table = prog.make_tasks_table(prog.tasks)
+            lines = con.render_lines(table, con.options, pad=False)
+            self.assertEqual(len(lines), 1)
+            txt = "".join(seg.text for seg in lines[0])
+            self.assertLessEqual(cell_len(txt), w)
+            self.assertIn("[3/10]", txt)
+            self.assertIn("]", txt)
+            self.assertIn("30%", txt)
+
+        # Explicit bar_width honored and clamped to max_width when narrower
+        col = commands.CandyBarColumn(bar_width=20)
+        task = MagicMock()
+        task.completed = 5
+        task.total = 10
+        task.get_time.return_value = 0.0
+        bar = col.render(task)
+        self.assertEqual(bar.width, 20)
+
+        con_w = Console(file=io.StringIO(), width=80, height=24, force_terminal=True, color_system=None)
+        opts_wide = MagicMock()
+        opts_wide.max_width = 50
+        m_wide = bar.__rich_measure__(con_w, opts_wide)
+        self.assertEqual((m_wide.minimum, m_wide.maximum), (20, 20))
+        rendered_wide = list(bar.__rich_console__(con_w, opts_wide))[0].plain
+        self.assertEqual(cell_len(rendered_wide), 20)
+
+        opts_narrow = MagicMock()
+        opts_narrow.max_width = 10
+        m_narrow = bar.__rich_measure__(con_w, opts_narrow)
+        self.assertEqual((m_narrow.minimum, m_narrow.maximum), (10, 10))
+        rendered_narrow = list(bar.__rich_console__(con_w, opts_narrow))[0].plain
+        self.assertEqual(cell_len(rendered_narrow), 10)
 
 
 if __name__ == "__main__":
