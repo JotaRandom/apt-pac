@@ -103,5 +103,5 @@
 ## Documentation & Refactoring
 - [x] **Man Pages**: Comprehensive documentation for all commands
 - [x] **Completion Scripts**: Bash/Zsh/Fish auto-completion
-- [x] **Test Coverage**: Comprehensive offline unit & integration test suite (285 tests, 98.55% coverage, `--cov-fail-under=98`, real git/PTY tests)
+- [x] **Test Coverage**: Comprehensive offline unit & integration test suite (337 tests, 99.76% coverage, `--cov-fail-under=99`, 15/16 modules at 100%, real git/PTY tests)
 - [x] **Usage Wiki**: Comprehensive guide in `docs/USAGE.md`, plain-text `docs/apt-pac-usage.txt` (installed to `/usr/share/doc/arch-wiki/text/apt-pac-usage.txt`), and expanded `src/man/apt-pac.8`

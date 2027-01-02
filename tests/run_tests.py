@@ -30,7 +30,7 @@ def main():
         "--cov-report=term-missing",
         "--cov-report=html:coverage-report",
         "--durations=10",
-        "--cov-fail-under=98",  # Prevent coverage regressions
+        "--cov-fail-under=99",  # Prevent coverage regressions
     ]
 
     retcode = pytest.main(args)

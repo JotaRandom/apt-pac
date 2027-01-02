@@ -261,6 +261,15 @@ class TestLogger:
         monkeypatch.setattr(Path, "mkdir", lambda *a, **kw: None)
         assert logger.setup_logger() == Path("/var/log/apt-pac/history.log")
 
+        # Root falling through preferred dir mkdir failure to legacy /var/log/apt-pac.log
+        def fail_preferred_mkdir(self, *a, **kw):
+            if str(self) == "/var/log/apt-pac":
+                raise OSError("no subdir")
+
+        monkeypatch.setattr(Path, "mkdir", fail_preferred_mkdir)
+        assert logger.setup_logger() == Path("/var/log/apt-pac.log")
+        monkeypatch.setattr(Path, "mkdir", lambda *a, **kw: None)
+
         # Non-root with writable /var/log/apt-pac/history.log
         monkeypatch.setattr(os, "getuid", lambda: 1000)
         monkeypatch.setattr(os, "access", lambda p, mode: str(p) == "/var/log/apt-pac/history.log")
@@ -341,6 +350,15 @@ class TestLogger:
         monkeypatch.setattr(builtins, "open", MagicMock(side_effect=OSError("disk full")))
         logger.log_action("upgrade", [])
 
+    def test_read_command_history_skips_unreadable_file(self, tmp_path, monkeypatch):
+        log_file = tmp_path / "history.log"
+        log_file.write_text("line 1\n", encoding="utf-8")
+        with (
+            patch.object(logger, "_candidate_log_paths", return_value=[log_file]),
+            patch.object(builtins, "open", side_effect=OSError("permission denied")),
+        ):
+            assert logger.read_command_history() == (None, [])
+
 
 # ---------------------------------------------------------------------------
 # i18n.py
@@ -382,7 +400,10 @@ class TestI18n:
         monkeypatch.setenv("LC_ALL", "C")
         monkeypatch.setenv("LC_MESSAGES", "C")
         monkeypatch.setenv("LANG", "C")
-        assert i18n._get_locale_dir() is None
+        with patch.object(
+            i18n, "_read_custom_locale_dir", return_value=tmp_path / "does_not_exist"
+        ):
+            assert i18n._get_locale_dir() is None
         with patch.object(i18n, "_get_locale_dir", return_value=str(tmp_path)):
             assert i18n._load_translation() is None
 

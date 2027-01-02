@@ -160,6 +160,11 @@ class TestLocalRepoHelpers:
         ok, pkgs, err = local_repo.list_repo_packages(bad_dir, "bad")
         assert not ok and pkgs == [] and err
 
+        # Member where extractfile returns None is skipped cleanly
+        with patch.object(tarfile.TarFile, "extractfile", return_value=None):
+            ok, pkgs, err = local_repo.list_repo_packages(tmp_path, "myrepo")
+        assert ok and pkgs == [] and err == ""
+
 
 class TestCmdRepo:
     def test_repo_help_renders_brackets(self):

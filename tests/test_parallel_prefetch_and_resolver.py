@@ -299,3 +299,78 @@ class TestInteractiveConflictResolver:
             assert mock_sum.call_args.kwargs["aur_upgrades"] == [
                 ("yay-git", "12.3.r1-1", "12.4.r1-1")
             ]
+
+    def test_aur_remaining_edge_cases(self, tmp_path):
+        con, _buf = _con()
+        # Non-interactive fatal conflict delegates to check_aur_conflicts (returns tuple when not raised)
+        q_fatal = [{"Name": "pkg-a", "Version": "1.0", "Conflicts": ["pkg-b"]}]
+        conflict_rev = aur.AurConflict(
+            package="pkg-b",
+            target="pkg-a",
+            constraint="pkg-b",
+            scope="queue",
+            reverse=True,
+        )
+        with (
+            patch.object(ui, "console", con),
+            patch.object(aur, "detect_aur_conflicts", return_value=[conflict_rev]),
+            patch.object(aur, "check_aur_conflicts", return_value=False),
+        ):
+            assert aur.resolve_aur_conflicts_interactive(
+                q_fatal, interactive=False
+            ) == (q_fatal, False)
+
+        # Interactive fatal reverse conflict prints reverse wording and aborts on '0'
+        with (
+            patch.object(ui, "console", con),
+            patch.object(aur, "detect_aur_conflicts", return_value=[conflict_rev]),
+            patch.object(con, "input", return_value="0"),
+        ):
+            assert aur.resolve_aur_conflicts_interactive(
+                q_fatal, interactive=True
+            ) == ([], False)
+
+        # Interactive installed reverse conflict + EOF returns ([], False)
+        inst_rev = aur.AurConflict(
+            package="pkg-a",
+            target="installed-b",
+            constraint="pkg-a",
+            scope="installed",
+            reverse=True,
+        )
+        with (
+            patch.object(ui, "console", con),
+            patch.object(aur, "detect_aur_conflicts", return_value=[inst_rev]),
+            patch.object(con, "input", side_effect=EOFError()),
+        ):
+            assert aur.resolve_aur_conflicts_interactive(
+                q_fatal, interactive=True
+            ) == ([], False)
+
+        # find_aur_providers / find_aur_replacements return [] when matches lack Name
+        with patch.object(aur, "search_aur", return_value=[{"Name": ""}]):
+            assert aur.find_aur_providers("virt") == []
+            assert aur.find_aur_replacements("old") == []
+
+        # Installer returns cleanly with "Nothing to do." when resolver empties queue
+        installer = _make_installer(tmp_path)
+        with (
+            patch.object(ui, "console", con),
+            patch("sys.stdin.isatty", return_value=True),
+            patch.object(
+                aur, "resolve_aur_conflicts_interactive", return_value=([], True)
+            ),
+        ):
+            installer.install(["yay"], build_queue=q_fatal, skip_summary=True)
+
+        # _expand_aur_ssh_key edge cases ("~" as root and non-root "~other/key")
+        with (
+            patch("os.getuid", return_value=0),
+            patch.object(aur, "_resolve_build_user_home", return_value=Path("/home/builder")),
+        ):
+            assert aur._expand_aur_ssh_key("~") == "/home/builder"
+        with (
+            patch("os.getuid", return_value=1000),
+            patch("os.path.expanduser", return_value="/home/other/id_ed25519"),
+        ):
+            assert aur._expand_aur_ssh_key("~other/id_ed25519") == "/home/other/id_ed25519"

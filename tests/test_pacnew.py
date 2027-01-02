@@ -45,6 +45,7 @@ class TestPacnew(unittest.TestCase):
         self.assertEqual(changes[2].kind, "pacorig")
         self.assertEqual(changes[3].original, Path("/etc/custom.conf"))
         self.assertEqual(changes[3].kind, "pacnew")
+        self.assertIsNone(pacnew.parse_pacman_config_warning("   "))
 
     def test_find_system_pacfiles(self):
         with tempfile.TemporaryDirectory() as tmp:
