@@ -344,6 +344,7 @@ class TestArchFixes(unittest.TestCase):
         with (
             patch("os.getuid", return_value=1000, create=True),
             patch("apt_pac.aur.is_in_official_repos", return_value=True),
+            patch("apt_pac.commands.aur.check_updates", return_value=[]),
             patch("apt_pac.commands.show_summary") as mock_summary,
             patch("apt_pac.commands.run_pacman_with_apt_output") as mock_run_apt,
             patch("apt_pac.commands.sync_databases") as mock_sync,
