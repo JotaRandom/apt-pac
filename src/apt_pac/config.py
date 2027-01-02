@@ -24,6 +24,7 @@ DEFAULT_CONFIG = {
         "mass_removal_threshold": 20,
         "warn_partial_upgrades": True,
         "review_pkgbuild": "ask",  # ask | auto | never
+        "snapshot_tool": "auto",  # auto | snapper | timeshift | none
     },
     "tools": {
         "privilege_tool": "auto",  # auto, sudo, doas, run0
@@ -76,6 +77,9 @@ warn_partial_upgrades = true
 # "auto"  = only prompt when suspicious patterns are found
 # "never" = skip review (NOT recommended)
 review_pkgbuild = "ask"
+
+# Snapshot tool used by 'apt-pac rollback': "auto", "snapper", "timeshift", or "none"
+snapshot_tool = "auto"
 
 [tools]
 # Privilege escalation tool: "auto", "sudo", "doas", "run0"
@@ -379,6 +383,14 @@ class Config:
                 config["safeguards"]["warn_partial_upgrades"] = DEFAULT_CONFIG[
                     "safeguards"
                 ]["warn_partial_upgrades"]
+            snap_tool = config["safeguards"].get("snapshot_tool")
+            if snap_tool is not None and (
+                not isinstance(snap_tool, str)
+                or snap_tool.lower() not in ("auto", "snapper", "timeshift", "none")
+            ):
+                config["safeguards"]["snapshot_tool"] = DEFAULT_CONFIG["safeguards"][
+                    "snapshot_tool"
+                ]
 
         if "defaults" in config and isinstance(config["defaults"], dict):
             for bkey in ("always_sync_files", "check_vcs_updates"):

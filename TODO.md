@@ -71,7 +71,7 @@
 - [x] **Download-Only Mode**: `--download-only` flag for package caching
 - [x] **Automatic PKGBUILD Review**: Security prompts before building
 - [x] **AUR Voting**: `apt-pac aur vote|unvote <pkg>...` via official `aurweb` SSH interface (`aur@aur.archlinux.org`, configurable via `[aur]` in `config.toml`), plus `apt-pac aur search|show|update|upgrade` mirrors
-- [ ] **Local Repository**: Create custom package repos
+- [x] **Local Repository**: `apt-pac repo init|add|remove|list <dir> <name>` wraps `repo-add`/`repo-remove`, prints the `/etc/pacman.conf` `file://` snippet, and reads `.db.tar.gz`/`.db` tarballs
 - [x] **Change Analytics**: `apt-pac history` / `log` parses `/var/log/pacman.log` (table, glob filter, `-n/--limit`, `--stats/--analytics`) and `--commands` reads `history.log` (with `[logging]` config & `--no-log`)
 
 ## Planned Features
@@ -87,7 +87,7 @@
 - [x] **Downgrade Support**: `apt install package=version` syntax (cache-only for Arch rolling-release safety, with downgrade warnings and cached version listing)
 - [x] **Hold/Unhold Packages**: `apt-mark` (and `mark` alias, with `-h`/`--help` quick help) supports `auto`/`manual` (`-D --asdeps`/`--asexplicit`), read-only `showhold` via `IgnorePkg`, and Arch `IgnorePkg` guidance for `hold`/`unhold` (pacman has no native hold flag)
 - [x] **Package Pinning**: Recognizes `-t` / `--target-release` / `--default-release` and prints a short note explaining Arch's `[repo]` order in `/etc/pacman.conf` and `repo/pkg` syntax
-- [ ] **Emergency Rollback**: System snapshot integration
+- [x] **Emergency Rollback**: `apt-pac rollback status|list|create|restore` integrates `snapper`/`timeshift` (configured via `[safeguards] snapshot_tool` in `config.toml`)
 - [x] **Orphan Detection**: `apt autoremove` removes orphaned dependencies
 
 ### Output & UI
@@ -97,11 +97,11 @@
 - [x] **Interactive Resolver**: When AUR conflicts arise interactively, offers choices to remove/skip conflicting packages (including transitive dependents) or abort
 
 ### Performance
-- [ ] **PKGBUILD Cache**: Avoid re-parsing on subsequent operations
+- [x] **PKGBUILD Cache**: `<cache_dir>/pkgbuild_cache.json` caches parsed `.SRCINFO`/`PKGBUILD` `makedepends` and info fingerprinted by `[st_mtime_ns, st_size]`
 - [x] **ccache/sccache Hints**: Suggest compiler cache for frequent C/C++ and Rust AUR rebuilds (inspects `makepkg.conf` / `RUSTC_WRAPPER`, configurable via `compiler_cache_hints`)
 
 ## Documentation & Refactoring
 - [x] **Man Pages**: Comprehensive documentation for all commands
 - [x] **Completion Scripts**: Bash/Zsh/Fish auto-completion
 - [x] **Test Coverage**: Comprehensive offline unit & integration test suite (285 tests, 98.55% coverage, `--cov-fail-under=98`, real git/PTY tests)
-- [ ] **Usage Wiki**: Examples and common workflows
+- [x] **Usage Wiki**: Comprehensive guide in `docs/USAGE.md`, plain-text `docs/apt-pac-usage.txt` (installed to `/usr/share/doc/arch-wiki/text/apt-pac-usage.txt`), and expanded `src/man/apt-pac.8`

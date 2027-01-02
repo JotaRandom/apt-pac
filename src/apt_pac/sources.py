@@ -8,6 +8,7 @@ Handles downloading and managing PKGBUILDs from official Arch repositories
 using the Arch Build System (ABS) and the AUR.
 """
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -33,6 +34,83 @@ _SRCINFO_LIST_KEYS = {
 }
 
 _SRCINFO_SCALAR_KEYS = {"pkgbase", "pkgver", "pkgrel", "epoch", "pkgdesc", "url"}
+
+_PKGBUILD_CACHE_VERSION = 1
+
+
+def _get_pkgbuild_cache_path() -> Path | None:
+    """Return path to pkgbuild_cache.json inside cache_dir, or None."""
+    cache_dir = get_config().get_cache_dir()
+    if not cache_dir:
+        return None
+    return cache_dir / "pkgbuild_cache.json"
+
+
+def _file_fingerprint(path: Path) -> list[int] | None:
+    """Return [st_mtime_ns, st_size] for path, or None if unavailable."""
+    try:
+        st = path.stat()
+        return [int(st.st_mtime_ns), int(st.st_size)]
+    except OSError:
+        return None
+
+
+def _load_pkgbuild_cache() -> dict:
+    """Load cached PKGBUILD/.SRCINFO parse entries from disk."""
+    cache_path = _get_pkgbuild_cache_path()
+    if not cache_path or not cache_path.is_file():
+        return {"version": _PKGBUILD_CACHE_VERSION, "entries": {}}
+    try:
+        data = json.loads(cache_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"version": _PKGBUILD_CACHE_VERSION, "entries": {}}
+    if (
+        not isinstance(data, dict)
+        or data.get("version") != _PKGBUILD_CACHE_VERSION
+        or not isinstance(data.get("entries"), dict)
+    ):
+        return {"version": _PKGBUILD_CACHE_VERSION, "entries": {}}
+    return data
+
+
+def _save_pkgbuild_cache(cache: dict) -> None:
+    """Persist pkgbuild_cache.json atomically when possible."""
+    cache_path = _get_pkgbuild_cache_path()
+    if not cache_path:
+        return
+    try:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_path = cache_path.with_suffix(".json.tmp")
+        tmp_path.write_text(json.dumps(cache, indent=2), encoding="utf-8")
+        tmp_path.replace(cache_path)
+    except OSError:
+        pass
+
+
+def _get_cached_pkgbuild_entry(target_path: Path, kind: str):
+    """Return cached parsed value if fingerprint matches target_path, else None."""
+    fp = _file_fingerprint(target_path)
+    if fp is None:
+        return None
+    cache = _load_pkgbuild_cache()
+    key = f"{kind}:{target_path.resolve()}"
+    entry = cache["entries"].get(key)
+    if not isinstance(entry, dict):
+        return None
+    if entry.get("fp") != fp:
+        return None
+    return entry.get("value")
+
+
+def _set_cached_pkgbuild_entry(target_path: Path, kind: str, value) -> None:
+    """Store parsed value in cache keyed by kind and resolved path."""
+    fp = _file_fingerprint(target_path)
+    if fp is None:
+        return
+    cache = _load_pkgbuild_cache()
+    key = f"{kind}:{target_path.resolve()}"
+    cache["entries"][key] = {"fp": fp, "value": value}
+    _save_pkgbuild_cache(cache)
 
 
 def _parse_srcinfo(srcinfo_path: Path) -> dict | None:
@@ -188,11 +266,21 @@ def get_source_dir(package_name):
 def parse_pkgbuild_makedepends(pkgbuild_path) -> list[str]:
     """
     Extract makedepends from .SRCINFO (safe) or PKGBUILD fallback.
+    Results are cached using file mtime/size fingerprints to avoid re-parsing.
     """
-    srcinfo_data = _parse_srcinfo(pkgbuild_path.parent / ".SRCINFO")
+    srcinfo_path = pkgbuild_path.parent / ".SRCINFO"
+    target_path = srcinfo_path if srcinfo_path.is_file() else pkgbuild_path
+    cached = _get_cached_pkgbuild_entry(target_path, "makedepends")
+    if isinstance(cached, list):
+        return list(cached)
+
+    srcinfo_data = _parse_srcinfo(srcinfo_path)
     if srcinfo_data is not None:
         deps = srcinfo_data.get("makedepends", [])
-        return deps if isinstance(deps, list) else [deps]
+        result_deps = deps if isinstance(deps, list) else [deps]
+        if result_deps:
+            _set_cached_pkgbuild_entry(target_path, "makedepends", result_deps)
+        return result_deps
 
     if not pkgbuild_path.exists():
         return []
@@ -212,6 +300,8 @@ def parse_pkgbuild_makedepends(pkgbuild_path) -> list[str]:
         if result.returncode == 0 and result.stdout.strip():
             # Split by newlines and filter empty
             deps = [d.strip() for d in result.stdout.strip().split("\n") if d.strip()]
+            if deps:
+                _set_cached_pkgbuild_entry(target_path, "makedepends", deps)
             return deps
         return []
     except (subprocess.TimeoutExpired, Exception):
@@ -221,10 +311,17 @@ def parse_pkgbuild_makedepends(pkgbuild_path) -> list[str]:
 def parse_pkgbuild_info(pkgbuild_path):
     """
     Extract basic info from .SRCINFO (safe) or PKGBUILD fallback.
+    Results are cached using file mtime/size fingerprints to avoid re-parsing.
 
     Returns a dict with pkgname, pkgver, pkgrel, pkgdesc, etc.
     """
-    srcinfo_data = _parse_srcinfo(pkgbuild_path.parent / ".SRCINFO")
+    srcinfo_path = pkgbuild_path.parent / ".SRCINFO"
+    target_path = srcinfo_path if srcinfo_path.is_file() else pkgbuild_path
+    cached = _get_cached_pkgbuild_entry(target_path, "info")
+    if isinstance(cached, dict):
+        return dict(cached)
+
+    srcinfo_data = _parse_srcinfo(srcinfo_path)
     if srcinfo_data is not None:
         normalized = {}
         for k, v in srcinfo_data.items():
@@ -232,6 +329,8 @@ def parse_pkgbuild_info(pkgbuild_path):
                 normalized[k] = v[0]
             else:
                 normalized[k] = v
+        if normalized:
+            _set_cached_pkgbuild_entry(target_path, "info", normalized)
         return normalized
 
     if not pkgbuild_path.exists():
@@ -298,6 +397,8 @@ def parse_pkgbuild_info(pkgbuild_path):
             elif line and current_var:
                 current_values.append(line)
 
+        if info:
+            _set_cached_pkgbuild_entry(target_path, "info", info)
         return info
 
     except (subprocess.TimeoutExpired, Exception):

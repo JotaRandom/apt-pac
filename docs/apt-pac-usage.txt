@@ -1,0 +1,94 @@
+apt-pac Usage Guide
+===================
+
+apt-pac is an APT-style wrapper for pacman and the Arch User Repository (AUR).
+This plain-text guide complements 'man 8 apt-pac' and is installed under
+/usr/share/doc/arch-wiki/text/apt-pac-usage.txt so it can be viewed alongside
+arch-wiki-lite without colliding with official Arch Wiki pages.
+
+1. Core Commands
+----------------
+  apt-pac update                  Sync official databases (-Sy) and files (-Fy)
+  apt-pac upgrade                 Full system upgrade (-Syu) + AUR updates
+  apt-pac upgrade --official      Upgrade official repositories only
+  apt-pac upgrade --aur           Upgrade AUR packages only
+  apt-pac upgrade --devel         Force VCS (-git/-svn/-hg/-bzr/-darcs) checks
+  apt-pac upgrade --no-devel      Skip VCS upstream revision checks
+  apt-pac install <pkg>...        Install from repos, AUR, or local .pkg.tar.zst
+  apt-pac install pkg=version     Install/downgrade from /var/cache/pacman/pkg/
+  apt-pac remove <pkg>...         Remove packages (-R)
+  apt-pac purge <pkg>...          Remove packages, configs, and unused deps (-Rns)
+  apt-pac autoremove              Remove orphaned dependencies
+  apt-pac search <term>           Search official repos + AUR (--official / --aur)
+  apt-pac show <pkg>              Show package details (repos, local, or AUR)
+  apt-pac list --upgradable       List pending updates (--installed, --manual-installed,
+                                  --all-versions, --repo <name>)
+  apt-pac clean / autoclean       Clear cache + sources / keep last 3 cached versions
+
+2. Marks, Holds & Pinning Notes
+-------------------------------
+  apt-pac mark auto <pkg>...      Mark package as dependency (-D --asdeps)
+  apt-pac mark manual <pkg>...    Mark package as explicit (-D --asexplicit)
+  apt-pac mark showhold           List IgnorePkg entries from /etc/pacman.conf
+  apt-pac mark hold|unhold <pkg>  Print Arch IgnorePkg guidance
+  -t / --target-release <repo>    Prints note: Arch uses [repo] order in
+                                  /etc/pacman.conf and 'repo/pkg' syntax.
+
+3. AUR Management & SSH Actions
+-------------------------------
+  apt-pac aur search <term>       Mirror of 'search --aur'
+  apt-pac aur show <pkg>          Mirror of 'show --aur'
+  apt-pac aur update              Mirror of 'update --aur'
+  apt-pac aur upgrade             Mirror of 'upgrade --aur'
+  apt-pac aur vote <pkg>...       Vote via SSH (aur@aur.archlinux.org)
+  apt-pac aur unvote <pkg>...     Remove vote via SSH
+  apt-pac aur flag <pkg> <msg>    Flag out-of-date via SSH (-m/--comment)
+  apt-pac aur unflag <pkg>...     Remove out-of-date flag via SSH
+
+  Multiple distinct AUR PackageBase repositories are prefetched concurrently
+  before sequential PKGBUILD security review and makepkg execution.
+
+4. Config Diffs & History
+-------------------------
+  apt-pac config-diff --list      List pending .pacnew/.pacsave/.pacorig files
+  apt-pac config-diff --diff      Show colored unified diffs
+  apt-pac config-diff             Interactive conffile review (alias: pacdiff)
+  apt-pac history                 Recent /var/log/pacman.log transactions
+  apt-pac history -n 50 'linux*'  Filter by glob pattern and count
+  apt-pac history --stats         Transaction analytics and active dates
+  apt-pac history --commands      Inspect apt-pac command log (alias: log)
+  --no-log                        Disable command logging for one invocation
+
+5. Local Custom Repositories
+----------------------------
+  apt-pac repo init <dir> <name>                 Create repo dir & empty DB
+  apt-pac repo add <dir> <name> <pkg.tar.zst>... Copy & register via repo-add
+  apt-pac repo remove <dir> <name> <pkg>...      Remove via repo-remove
+  apt-pac repo list <dir> <name>                 List registered packages
+
+  Paste the printed [name] / SigLevel / Server = file://... block into
+  /etc/pacman.conf.
+
+6. Emergency Rollback (Snapshots)
+---------------------------------
+  apt-pac rollback status                Show active tool (snapper/timeshift)
+  apt-pac rollback list                  List system snapshots
+  apt-pac rollback create [description]  Create a snapshot
+  apt-pac rollback restore <id>          Restore snapshot (prompts & reminds reboot)
+
+7. Configuration File
+---------------------
+  Global: /etc/apt-pac/config.toml
+  User:   ~/.config/apt-pac/config.toml ($XDG_CONFIG_HOME/apt-pac/config.toml)
+
+  Key sections:
+    [safeguards]  mass_removal_threshold, warn_partial_upgrades,
+                  review_pkgbuild, snapshot_tool
+    [tools]       privilege_tool, build_user, editor
+    [ui]          show_output, force_colors, verbosity, show_pacman_command
+    [defaults]    always_sync_files, check_vcs_updates
+    [performance] rpc_cache_ttl, compiler_cache_hints
+    [logging]     enabled, log_file, pacman_log
+    [aur]         ssh_key, ssh_host, ssh_user
+
+  See /usr/share/doc/apt-pac/USAGE.md and 'man 8 apt-pac' for full details.

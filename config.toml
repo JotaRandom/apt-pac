@@ -15,6 +15,9 @@ warn_partial_upgrades = true
 # "never" = skip review (NOT recommended)
 review_pkgbuild = "ask"
 
+# Snapshot tool used by 'apt-pac rollback': "auto", "snapper", "timeshift", or "none"
+snapshot_tool = "auto"
+
 [tools]
 # Privilege escalation tool: "auto", "sudo", "doas", "run0"
 # "auto" tries run0 > doas > sudo in order

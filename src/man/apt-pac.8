@@ -302,6 +302,34 @@ Remove old cached package files
 .br
 Removes outdated package versions from the cache, keeping only the most recent 3 versions using a built-in mechanism.
 .TP
+.B repo \fI<subcommand>\fR \fI[args...]\fR
+(repo-add / repo-remove)
+.br
+Create and manage local custom pacman repositories:
+.br
+\fBinit\fR \fIDIR NAME\fR \(em create a local repository directory, initialize \fINAME.db.tar.gz\fR, and print the \fI/etc/pacman.conf\fR snippet.
+.br
+\fBadd\fR \fIDIR NAME PKG.tar.zst\fR... \(em copy package archive(s) into \fIDIR\fR (when outside) and register them with \fBrepo-add\fR.
+.br
+\fBremove\fR \fIDIR NAME PKG\fR... \(em remove package(s) from the repository database with \fBrepo-remove\fR.
+.br
+\fBlist\fR \fIDIR NAME\fR \(em list packages registered inside the repository tarball.
+.TP
+.B rollback \fI<subcommand>\fR \fI[args...]\fR
+(snapper / timeshift)
+.br
+Manage system snapshots for emergency rollback:
+.br
+\fBstatus\fR \(em display the detected snapshot backend (\fBsnapper\fR or \fBtimeshift\fR).
+.br
+\fBlist\fR \(em list available snapshots.
+.br
+\fBcreate\fR \fI[DESCRIPTION]\fR \(em create a snapshot before risky changes.
+.br
+\fBrestore\fR \fIID\fR \(em roll back to snapshot \fIID\fR (prompts for confirmation unless \fB-y\fR is passed and reminds you to reboot).
+.br
+Configured via \fI[safeguards] snapshot_tool\fR (\fIauto\fR, \fIsnapper\fR, \fItimeshift\fR, or \fInone\fR) in \fIconfig.toml\fR.
+.TP
 .B stats
 (custom implementation using pacman queries)
 .br
@@ -436,6 +464,12 @@ System-wide command history log created when running as root (falls back to \fI~
 .TP
 .I /var/log/pacman.log
 Pacman ALPM transaction log read by \fBapt-pac history\fR / \fBlog\fR.
+.TP
+.I /usr/share/doc/apt-pac/USAGE.md
+Practical usage wiki with common workflows and examples.
+.TP
+.I /usr/share/doc/arch-wiki/text/apt-pac-usage.txt
+Plain-text quick reference installed in the \fBarch-wiki-lite\fR directory under a non-conflicting filename.
 
 .SH CONFIGURATION
 apt-pac uses a hierarchical configuration system with TOML format:
@@ -446,7 +480,7 @@ apt-pac uses a hierarchical configuration system with TOML format:
 .B User config:
 ~/.config/apt-pac/config.toml (overrides global settings)
 
-Configuration values include UI preferences, verbosity levels, safeguard thresholds, cache directory locations, logging controls (\fI[logging]\fR: \fIenabled\fR, \fIlog_file\fR, \fIpacman_log\fR), and AUR SSH settings (\fI[aur]\fR: \fIssh_key\fR, \fIssh_host\fR, \fIssh_user\fR). See the config.toml file for available options.
+Configuration values include UI preferences, verbosity levels, safeguard thresholds (\fI[safeguards]\fR: \fIsnapshot_tool\fR), cache directory locations, logging controls (\fI[logging]\fR: \fIenabled\fR, \fIlog_file\fR, \fIpacman_log\fR), and AUR SSH settings (\fI[aur]\fR: \fIssh_key\fR, \fIssh_host\fR, \fIssh_user\fR). See the config.toml file for available options.
 
 .SH EXAMPLES
 .TP
@@ -492,6 +526,14 @@ Install with auto-confirmation:
 .TP
 Simulate package installation:
 .B apt-pac install --simulate neovim
+
+.TP
+Initialize and populate a local repository:
+.B apt-pac repo init ~/myrepo myrepo && apt-pac repo add ~/myrepo myrepo ./pkg.pkg.tar.zst
+
+.TP
+Create and restore a system snapshot:
+.B apt-pac rollback create "before upgrade" && apt-pac rollback list
 
 .SH SAFETY FEATURES
 apt-pac includes several safety mechanisms:

@@ -640,6 +640,8 @@ def show_help():
         ("stats", _("show package statistics")),
         ("history, log", _("view pacman package history and change analytics")),
         ("aur", _("AUR actions (vote, unvote, flag, unflag) and AUR-only mirrors")),
+        ("repo", _("create and manage local custom pacman repositories")),
+        ("rollback", _("manage system snapshots and rollbacks (snapper/timeshift)")),
         ("dotty", _("generate dependency graph in GraphViz format")),
         ("madison", _("show available versions of a package")),
         ("config", _("display pacman configuration")),

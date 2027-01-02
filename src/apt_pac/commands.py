@@ -31,7 +31,7 @@ from rich.progress import (
 from rich.table import Column, Table
 from rich.text import Text
 
-from . import alpm_helper, aur, pacnew, ui
+from . import alpm_helper, aur, local_repo, pacnew, rollback, ui
 from .config import get_config
 from .i18n import _
 from .ui import (
@@ -121,6 +121,8 @@ COMMAND_MAP = {
     "history": ["history"],  # Show pacman/apt-pac history & analytics
     "log": ["history"],  # Alias for history
     "aur": ["aur"],  # AUR SSH actions & --aur mirrors
+    "repo": ["repo"],  # Local custom pacman repository management
+    "rollback": ["rollback"],  # System snapshot & emergency rollback
     # Easter Eggs
     "moo": [],
     "pacman": [],
@@ -3336,6 +3338,308 @@ def _cmd_aur(extra_args, config, is_simulation: bool = False, quiet_level: int =
     sys.exit(1)
 
 
+def _cmd_repo(extra_args, is_simulation: bool = False) -> None:
+    """Handle `apt-pac repo` local custom pacman repository commands."""
+    if not extra_args or "-h" in extra_args or "--help" in extra_args:
+        console.print(
+            f"[bold]{_('Usage:')}[/bold] apt-pac repo <{_('subcommand')}> \\[{_('args')}...]"
+        )
+        console.print(f"\n[bold]{_('Subcommands:')}[/bold]")
+        opts_table = Table.grid(padding=(0, 2))
+        opts_table.add_column(style="bold green", no_wrap=True)
+        opts_table.add_column(overflow="fold")
+        opts_table.add_row(
+            "init <dir> <name>",
+            _("Create a local repository directory and empty database"),
+        )
+        opts_table.add_row(
+            "add <dir> <name> <pkg.tar.zst>...",
+            _("Copy package archive(s) and add them with repo-add"),
+        )
+        opts_table.add_row(
+            "remove <dir> <name> <pkg>...",
+            _("Remove package(s) from the repository with repo-remove"),
+        )
+        opts_table.add_row(
+            "list <dir> <name>",
+            _("List packages registered inside a local repository"),
+        )
+        console.print(Padding(opts_table, (0, 0, 0, 2)))
+        console.print(
+            f"\n[magenta]{_('N:')}[/magenta] "
+            + escape(
+                _(
+                    "Local repositories use repo-add/repo-remove and a file:// server entry in /etc/pacman.conf."
+                )
+            ),
+            highlight=False,
+        )
+        return
+
+    sub = extra_args[0]
+    rest = extra_args[1:]
+
+    if sub not in ("init", "add", "remove", "list"):
+        print_error(
+            f"[bold red]{_('E:')}[/bold red] "
+            + _("Unknown repo subcommand: {sub}").format(sub=escape(sub))
+        )
+        sys.exit(1)
+
+    if len(rest) < 2:
+        print_error(
+            f"[bold red]{_('E:')}[/bold red] "
+            + _("Usage: apt-pac repo {sub} <dir> <name>").format(sub=escape(sub))
+        )
+        sys.exit(1)
+
+    repo_dir = Path(rest[0]).expanduser()
+    repo_name = rest[1]
+    items = rest[2:]
+
+    if sub == "init":
+        ok, msg = local_repo.init_local_repo(
+            repo_dir, repo_name, simulate=is_simulation
+        )
+        if not ok:
+            print_error(f"[bold red]{_('E:')}[/bold red] {escape(msg)}")
+            sys.exit(1)
+        if is_simulation:
+            print_info(f"{_('Simulation:')} {escape(msg)}")
+        else:
+            print_success(
+                _("Initialized local repository '{name}' at {path}.").format(
+                    name=repo_name, path=msg
+                )
+            )
+        console.print(
+            f"\n[bold]{_('Add the following snippet to /etc/pacman.conf:')}[/bold]"
+        )
+        snippet = local_repo.format_pacman_conf_snippet(repo_name, repo_dir)
+        console.print(Padding(Text(snippet.rstrip()), (0, 0, 0, 2)), highlight=False)
+        return
+
+    if sub == "add":
+        if not items:
+            print_error(
+                f"[bold red]{_('E:')}[/bold red] "
+                + _("No package archives specified for 'repo add'.")
+            )
+            sys.exit(1)
+        pkg_paths = [Path(p).expanduser() for p in items]
+        ok, msg = local_repo.add_packages_to_repo(
+            repo_dir, repo_name, pkg_paths, simulate=is_simulation
+        )
+        if not ok:
+            print_error(f"[bold red]{_('E:')}[/bold red] {escape(msg)}")
+            sys.exit(1)
+        if is_simulation:
+            print_info(f"{_('Simulation:')} {escape(msg)}")
+        else:
+            print_success(
+                _("Added {count} package(s) to repository '{name}'.").format(
+                    count=len(pkg_paths), name=repo_name
+                )
+            )
+        return
+
+    if sub == "remove":
+        if not items:
+            print_error(
+                f"[bold red]{_('E:')}[/bold red] "
+                + _("No package names specified for 'repo remove'.")
+            )
+            sys.exit(1)
+        ok, msg = local_repo.remove_packages_from_repo(
+            repo_dir, repo_name, items, simulate=is_simulation
+        )
+        if not ok:
+            print_error(f"[bold red]{_('E:')}[/bold red] {escape(msg)}")
+            sys.exit(1)
+        if is_simulation:
+            print_info(f"{_('Simulation:')} {escape(msg)}")
+        else:
+            print_success(
+                _("Removed {count} package(s) from repository '{name}'.").format(
+                    count=len(items), name=repo_name
+                )
+            )
+        return
+
+    ok, pkgs, err = local_repo.list_repo_packages(repo_dir, repo_name)
+    if not ok:
+        print_error(f"[bold red]{_('E:')}[/bold red] {escape(err)}")
+        sys.exit(1)
+    if not pkgs:
+        print_info(
+            _("Repository '{name}' contains no packages.").format(
+                name=escape(repo_name)
+            )
+        )
+        return
+    table = Table(show_header=True, box=box.SIMPLE, pad_edge=False)
+    table.add_column(_("Package"), style="bold green")
+    table.add_column(_("Version"), style="bold")
+    table.add_column(_("Architecture"), style="cyan")
+    table.add_column(_("Description"), overflow="fold")
+    for pkg in pkgs:
+        table.add_row(
+            pkg.get("name", ""),
+            pkg.get("version", ""),
+            pkg.get("arch", ""),
+            pkg.get("desc", ""),
+        )
+    console.print(table)
+
+
+def _cmd_rollback(
+    extra_args, config, is_simulation: bool = False, auto_confirm: bool = False
+) -> None:
+    """Handle `apt-pac rollback` system snapshot commands."""
+    if not extra_args or "-h" in extra_args or "--help" in extra_args:
+        console.print(
+            f"[bold]{_('Usage:')}[/bold] apt-pac rollback <{_('subcommand')}> \\[{_('args')}...]"
+        )
+        console.print(f"\n[bold]{_('Subcommands:')}[/bold]")
+        opts_table = Table.grid(padding=(0, 2))
+        opts_table.add_column(style="bold green", no_wrap=True)
+        opts_table.add_column(overflow="fold")
+        opts_table.add_row(
+            "status",
+            _("Show the detected snapshot tool (snapper or timeshift)"),
+        )
+        opts_table.add_row(
+            "list",
+            _("List available system snapshots"),
+        )
+        opts_table.add_row(
+            "create \\[description]",
+            _("Create a new system snapshot before risky changes"),
+        )
+        opts_table.add_row(
+            "restore <id>",
+            _("Roll back the system to the specified snapshot ID"),
+        )
+        console.print(Padding(opts_table, (0, 0, 0, 2)))
+        console.print(
+            f"\n[magenta]{_('N:')}[/magenta] "
+            + escape(
+                _(
+                    "Configure [safeguards] snapshot_tool in config.toml ('auto', 'snapper', 'timeshift', or 'none')."
+                )
+            ),
+            highlight=False,
+        )
+        return
+
+    sub = extra_args[0]
+    rest = extra_args[1:]
+
+    if sub not in ("status", "list", "create", "restore"):
+        print_error(
+            f"[bold red]{_('E:')}[/bold red] "
+            + _("Unknown rollback subcommand: {sub}").format(sub=escape(sub))
+        )
+        sys.exit(1)
+
+    tool = rollback.detect_snapshot_tool(config=config)
+    if sub == "status":
+        if tool:
+            print_success(
+                _("Active snapshot tool: {tool}").format(tool=tool)
+            )
+        else:
+            console.print(
+                f"[yellow]{_('W:')}[/yellow] "
+                + _("No snapshot tool detected (snapper or timeshift).")
+            )
+            console.print(
+                f"[dim]{_('Install with:')} sudo pacman -S snapper  # {_('or')} timeshift[/dim]",
+                highlight=False,
+            )
+        return
+
+    if not tool:
+        print_error(
+            f"[bold red]{_('E:')}[/bold red] "
+            + _("No snapshot tool available (snapper or timeshift).")
+        )
+        print_info(
+            f"{_('Install with:')} sudo pacman -S snapper  # {_('or')} timeshift"
+        )
+        sys.exit(1)
+
+    if sub == "list":
+        ok, output = rollback.list_snapshots(
+            tool, config=config, simulate=is_simulation
+        )
+        if not ok:
+            print_error(f"[bold red]{_('E:')}[/bold red] {escape(output)}")
+            sys.exit(1)
+        if is_simulation:
+            print_info(f"{_('Simulation:')} {escape(output)}")
+        elif output:
+            console.print(Text(output), highlight=False)
+        return
+
+    if sub == "create":
+        desc = " ".join(rest).strip()
+        ok, output = rollback.create_snapshot(
+            tool, description=desc, config=config, simulate=is_simulation
+        )
+        if not ok:
+            print_error(f"[bold red]{_('E:')}[/bold red] {escape(output)}")
+            sys.exit(1)
+        if is_simulation:
+            print_info(f"{_('Simulation:')} {escape(output)}")
+        else:
+            print_success(_("Snapshot created using {tool}.").format(tool=tool))
+            if output:
+                console.print(Text(output), highlight=False)
+        return
+
+    if not rest:
+        print_error(
+            f"[bold red]{_('E:')}[/bold red] "
+            + _("No snapshot ID specified for 'rollback restore'.")
+        )
+        sys.exit(1)
+    snap_id = rest[0]
+
+    if not is_simulation and not auto_confirm:
+        prompt = Text(
+            _("Restore snapshot '{id}' using {tool}? [Y/n] ").format(
+                id=snap_id, tool=tool
+            ),
+            style="bold yellow",
+        )
+        if not _confirm_yes(prompt):
+            print_info(_("Aborted."))
+            return
+
+    ok, output = rollback.restore_snapshot(
+        tool, snap_id, config=config, simulate=is_simulation
+    )
+    if not ok:
+        print_error(f"[bold red]{_('E:')}[/bold red] {escape(output)}")
+        sys.exit(1)
+    if is_simulation:
+        print_info(f"{_('Simulation:')} {escape(output)}")
+    else:
+        print_success(
+            _("Restored snapshot '{id}' using {tool}.").format(
+                id=snap_id, tool=tool
+            )
+        )
+        if output:
+            console.print(Text(output), highlight=False)
+        console.print(
+            f"[magenta]{_('N:')}[/magenta] "
+            + _("Reboot the system to activate the restored snapshot."),
+            highlight=False,
+        )
+
+
 def _cmd_stats() -> None:
     console.print(f"\n[bold]{_('Package Statistics:')}[/bold]\n")
 
@@ -4723,6 +5027,17 @@ def execute_command(apt_cmd, extra_args):
         return
     elif apt_cmd == "aur":
         _cmd_aur(extra_args, config, is_simulation=is_simulation, quiet_level=quiet_level)
+        return
+    elif apt_cmd == "repo":
+        _cmd_repo(extra_args, is_simulation=is_simulation)
+        return
+    elif apt_cmd == "rollback":
+        _cmd_rollback(
+            extra_args,
+            config,
+            is_simulation=is_simulation,
+            auto_confirm=auto_confirm,
+        )
         return
     elif apt_cmd == "news":
         _cmd_news()

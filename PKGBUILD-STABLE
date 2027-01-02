@@ -21,7 +21,12 @@ checkdepends=('python-pytest'
               'python-pytest-cov')
 optdepends=('man-db: For apt-pac help command to display package manpages'
             'devtools: For apt-pac source with official Arch packages (pkgctl)'
-            'pacman-contrib: For apt-pac dotty, scripts, and paclist')
+            'pacman-contrib: For apt-pac dotty, depends --tree, scripts, and paclist'
+            'snapper: For system snapshots and emergency rollback (apt-pac rollback)'
+            'timeshift: Alternative snapshot backend for emergency rollback (apt-pac rollback)'
+            'openssh: For AUR voting and out-of-date flagging via SSH (apt-pac aur vote/flag)'
+            'ccache: Compiler cache for faster C/C++ AUR rebuilds'
+            'sccache: Compiler cache for faster Rust AUR rebuilds')
 backup=('etc/apt-pac/config.toml')
 source=("$pkgname::git+https://github.com/JotaRandom/$pkgname.git#tag=$pkgver")
 sha256sums=('SKIP')
@@ -60,6 +65,10 @@ package() {
 
   # Install manpage
   install -Dm644 src/man/apt-pac.8 "$pkgdir/usr/share/man/man8/apt-pac.8"
+
+  # Install usage documentation and Arch Wiki plain-text guide
+  install -Dm644 docs/USAGE.md "$pkgdir/usr/share/doc/apt-pac/USAGE.md"
+  install -Dm644 docs/apt-pac-usage.txt "$pkgdir/usr/share/doc/arch-wiki/text/apt-pac-usage.txt"
 
   # Install translations
   for mo_file in locales/*.mo; do

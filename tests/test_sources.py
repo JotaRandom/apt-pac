@@ -155,86 +155,88 @@ class TestParsePkgbuild:
         pkg_dir = tmp_path / "a"
         pkg_dir.mkdir()
         pkgbuild = pkg_dir / "PKGBUILD"
-        assert sources.parse_pkgbuild_makedepends(pkgbuild) == []
-
-        (pkg_dir / ".SRCINFO").write_text(
-            "pkgname = a\nmakedepends = gcc\nmakedepends = make\n",
-            encoding="utf-8",
-        )
-        assert sources.parse_pkgbuild_makedepends(pkgbuild) == ["gcc", "make"]
-
-        # Remove .SRCINFO -> bash fallback
-        (pkg_dir / ".SRCINFO").unlink()
-        pkgbuild.write_text("makedepends=(cmake ninja)\n", encoding="utf-8")
-        with patch(
-            "subprocess.run",
-            return_value=subprocess.CompletedProcess(
-                ["bash"], 0, stdout="cmake\nninja\n", stderr=""
-            ),
-        ):
-            assert sources.parse_pkgbuild_makedepends(pkgbuild) == ["cmake", "ninja"]
-
-        with patch(
-            "subprocess.run",
-            return_value=subprocess.CompletedProcess(["bash"], 1, stdout="", stderr=""),
-        ):
+        with patch.object(sources, "_get_pkgbuild_cache_path", return_value=None):
             assert sources.parse_pkgbuild_makedepends(pkgbuild) == []
 
-        with patch(
-            "subprocess.run",
-            side_effect=subprocess.TimeoutExpired(["bash"], 5),
-        ):
-            assert sources.parse_pkgbuild_makedepends(pkgbuild) == []
+            (pkg_dir / ".SRCINFO").write_text(
+                "pkgname = a\nmakedepends = gcc\nmakedepends = make\n",
+                encoding="utf-8",
+            )
+            assert sources.parse_pkgbuild_makedepends(pkgbuild) == ["gcc", "make"]
+
+            # Remove .SRCINFO -> bash fallback
+            (pkg_dir / ".SRCINFO").unlink()
+            pkgbuild.write_text("makedepends=(cmake ninja)\n", encoding="utf-8")
+            with patch(
+                "subprocess.run",
+                return_value=subprocess.CompletedProcess(
+                    ["bash"], 0, stdout="cmake\nninja\n", stderr=""
+                ),
+            ):
+                assert sources.parse_pkgbuild_makedepends(pkgbuild) == ["cmake", "ninja"]
+
+            with patch(
+                "subprocess.run",
+                return_value=subprocess.CompletedProcess(["bash"], 1, stdout="", stderr=""),
+            ):
+                assert sources.parse_pkgbuild_makedepends(pkgbuild) == []
+
+            with patch(
+                "subprocess.run",
+                side_effect=subprocess.TimeoutExpired(["bash"], 5),
+            ):
+                assert sources.parse_pkgbuild_makedepends(pkgbuild) == []
 
     def test_parse_pkgbuild_info_srcinfo_and_bash_fallback(self, tmp_path):
         pkg_dir = tmp_path / "b"
         pkg_dir.mkdir()
         pkgbuild = pkg_dir / "PKGBUILD"
-        assert sources.parse_pkgbuild_info(pkgbuild) == {}
-
-        (pkg_dir / ".SRCINFO").write_text(
-            "pkgname = b\npkgver = 2.0\ndepends = glibc\ndepends = zlib\n",
-            encoding="utf-8",
-        )
-        info = sources.parse_pkgbuild_info(pkgbuild)
-        assert info == {"pkgname": "b", "pkgver": "2.0", "depends": ["glibc", "zlib"]}
-
-        (pkg_dir / ".SRCINFO").unlink()
-        pkgbuild.write_text("pkgname=b\n", encoding="utf-8")
-        fake_out = (
-            "pkgname:\n"
-            "b\n"
-            "---\n"
-            "depends:\n"
-            "glibc\n"
-            "zlib\n"
-            "---\n"
-            "arch:\n"
-            "x86_64\n"
-            "aarch64\n"
-            "pkgname:\n"
-            "b2\n"
-            "pkgver:\n"
-            "3.0\n"
-            "---\n"
-        )
-        with patch(
-            "subprocess.run",
-            return_value=subprocess.CompletedProcess(["bash"], 0, stdout=fake_out, stderr=""),
-        ):
-            parsed = sources.parse_pkgbuild_info(pkgbuild)
-            assert parsed["pkgname"] == "b2"
-            assert parsed["depends"] == ["glibc", "zlib"]
-            assert parsed["arch"] == ["x86_64", "aarch64"]
-
-        with patch(
-            "subprocess.run",
-            return_value=subprocess.CompletedProcess(["bash"], 1, stdout="", stderr=""),
-        ):
+        with patch.object(sources, "_get_pkgbuild_cache_path", return_value=None):
             assert sources.parse_pkgbuild_info(pkgbuild) == {}
 
-        with patch("subprocess.run", side_effect=subprocess.TimeoutExpired(["bash"], 5)):
-            assert sources.parse_pkgbuild_info(pkgbuild) == {}
+            (pkg_dir / ".SRCINFO").write_text(
+                "pkgname = b\npkgver = 2.0\ndepends = glibc\ndepends = zlib\n",
+                encoding="utf-8",
+            )
+            info = sources.parse_pkgbuild_info(pkgbuild)
+            assert info == {"pkgname": "b", "pkgver": "2.0", "depends": ["glibc", "zlib"]}
+
+            (pkg_dir / ".SRCINFO").unlink()
+            pkgbuild.write_text("pkgname=b\n", encoding="utf-8")
+            fake_out = (
+                "pkgname:\n"
+                "b\n"
+                "---\n"
+                "depends:\n"
+                "glibc\n"
+                "zlib\n"
+                "---\n"
+                "arch:\n"
+                "x86_64\n"
+                "aarch64\n"
+                "pkgname:\n"
+                "b2\n"
+                "pkgver:\n"
+                "3.0\n"
+                "---\n"
+            )
+            with patch(
+                "subprocess.run",
+                return_value=subprocess.CompletedProcess(["bash"], 0, stdout=fake_out, stderr=""),
+            ):
+                parsed = sources.parse_pkgbuild_info(pkgbuild)
+                assert parsed["pkgname"] == "b2"
+                assert parsed["depends"] == ["glibc", "zlib"]
+                assert parsed["arch"] == ["x86_64", "aarch64"]
+
+            with patch(
+                "subprocess.run",
+                return_value=subprocess.CompletedProcess(["bash"], 1, stdout="", stderr=""),
+            ):
+                assert sources.parse_pkgbuild_info(pkgbuild) == {}
+
+            with patch("subprocess.run", side_effect=subprocess.TimeoutExpired(["bash"], 5)):
+                assert sources.parse_pkgbuild_info(pkgbuild) == {}
 
 
 class TestHandlers:
