@@ -639,6 +639,7 @@ def show_help():
         ("pkgnames", _("list all available package names")),
         ("stats", _("show package statistics")),
         ("history, log", _("view pacman package history and change analytics")),
+        ("aur", _("AUR actions (vote, unvote, flag, unflag) and AUR-only mirrors")),
         ("dotty", _("generate dependency graph in GraphViz format")),
         ("madison", _("show available versions of a package")),
         ("config", _("display pacman configuration")),

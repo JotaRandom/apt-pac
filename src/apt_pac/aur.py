@@ -1753,3 +1753,108 @@ def get_resolved_package_info(
                 install_info.append((dep, ""))
 
     return install_info
+
+
+_AUR_SSH_ACTIONS = ("vote", "unvote", "flag", "unflag")
+
+
+def resolve_aur_pkgbase(package_name: str) -> str | None:
+    """Resolve an AUR package name to its PackageBase via RPC v5."""
+    target = package_name.strip()
+    if not target:
+        return None
+    infos = get_aur_info([target])
+    if not infos:
+        return None
+    info = infos[0]
+    return info.get("PackageBase") or info.get("Name") or None
+
+
+def _expand_aur_ssh_key(raw_key: str) -> str:
+    key = raw_key.strip()
+    if not key:
+        return ""
+    if key.startswith("~"):
+        if hasattr(os, "getuid") and os.getuid() == 0:
+            home = _resolve_build_user_home()
+            if key == "~":
+                return str(home)
+            if key.startswith("~/"):
+                return str(home / key[2:])
+        return os.path.expanduser(key)
+    return key
+
+
+def build_aur_ssh_command(
+    action: str,
+    pkgbase: str,
+    comment: str | None = None,
+    config=None,
+) -> list[str]:
+    """Build the ssh command for official aurweb SSH actions."""
+    cfg = config if config is not None else get_config()
+    ssh_key = cfg.get("aur", "ssh_key", "")
+    ssh_host = cfg.get("aur", "ssh_host", "aur.archlinux.org") or "aur.archlinux.org"
+    ssh_user = cfg.get("aur", "ssh_user", "aur") or "aur"
+
+    cmd = ["ssh"]
+    expanded_key = _expand_aur_ssh_key(ssh_key) if isinstance(ssh_key, str) else ""
+    if expanded_key:
+        cmd.extend(["-i", expanded_key, "-o", "IdentitiesOnly=yes"])
+
+    cmd.append(f"{ssh_user}@{ssh_host}")
+    if action == "flag":
+        cmd.extend(["flag", shlex.quote(pkgbase), shlex.quote((comment or "").strip())])
+    else:
+        cmd.extend([action, shlex.quote(pkgbase)])
+    return cmd
+
+
+def run_aur_ssh_action(
+    action: str,
+    pkgbase: str,
+    comment: str | None = None,
+    config=None,
+    simulate: bool = False,
+) -> tuple[bool, str]:
+    """Execute an AUR SSH action (vote, unvote, flag, unflag)."""
+    if action not in _AUR_SSH_ACTIONS:
+        return False, f"invalid_action:{action}"
+    if action == "flag" and not (comment and comment.strip()):
+        return False, "empty_comment"
+
+    cfg = config if config is not None else get_config()
+    cmd = build_aur_ssh_command(action, pkgbase, comment=comment, config=cfg)
+
+    if simulate:
+        return True, shlex.join(cmd)
+
+    if not shutil.which("ssh"):
+        return False, "ssh_missing"
+
+    raw_key = cfg.get("aur", "ssh_key", "")
+    expanded_key = _expand_aur_ssh_key(raw_key) if isinstance(raw_key, str) else ""
+    if expanded_key and not Path(expanded_key).is_file():
+        return False, f"key_missing:{expanded_key}"
+
+    run_cmd = cmd
+    if hasattr(os, "getuid") and os.getuid() == 0:
+        real_user = _get_real_build_user(cfg)
+        if real_user:
+            run_cmd = get_privilege_command(real_user, cmd)
+
+    try:
+        res = subprocess.run(
+            run_cmd,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as e:
+        return False, str(e)
+
+    output = ((res.stdout or "") + "\n" + (res.stderr or "")).strip()
+    if res.returncode == 0:
+        return True, output
+    return False, output or f"ssh exited with code {res.returncode}"

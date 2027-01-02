@@ -120,6 +120,7 @@ COMMAND_MAP = {
     "news": ["news"],  # Show Arch Linux news
     "history": ["history"],  # Show pacman/apt-pac history & analytics
     "log": ["history"],  # Alias for history
+    "aur": ["aur"],  # AUR SSH actions & --aur mirrors
     # Easter Eggs
     "moo": [],
     "pacman": [],
@@ -3100,6 +3101,241 @@ def _cmd_history(extra_args, config, quiet_level: int = 0) -> None:
     console.print(Padding(table, (0, 0, 0, 0)), highlight=False)
 
 
+def _print_aur_ssh_setup_hint(detail: str) -> None:
+    """Print concise setup guidance when an AUR SSH action fails."""
+    lower = detail.lower()
+    if detail == "ssh_missing":
+        print_error(
+            f"[bold red]{_('E:')}[/bold red] "
+            + _("OpenSSH client ('ssh') is required for AUR voting and flagging.")
+        )
+        console.print(
+            f"[magenta]{_('N:')}[/magenta] "
+            + _("Install it with: sudo pacman -S openssh"),
+            highlight=False,
+        )
+        return
+    if detail.startswith("key_missing:"):
+        missing_path = detail.split(":", 1)[1]
+        print_error(
+            f"[bold red]{_('E:')}[/bold red] "
+            + _("Configured AUR SSH key not found: {path}").format(
+                path=escape(missing_path)
+            )
+        )
+        console.print(
+            f"[magenta]{_('N:')}[/magenta] "
+            + escape(
+                _("Update [aur] ssh_key in config.toml or leave it empty to use ~/.ssh/config.")
+            ),
+            highlight=False,
+        )
+        return
+    print_error(f"[bold red]{_('E:')}[/bold red] {escape(detail)}")
+    if "permission denied" in lower or "publickey" in lower:
+        console.print(
+            f"[magenta]{_('N:')}[/magenta] "
+            + _(
+                "Add your SSH public key to https://aur.archlinux.org (My Account -> SSH Public Keys)."
+            ),
+            highlight=False,
+        )
+        console.print(
+            "   "
+            + escape(
+                _(
+                    "Then set [aur] ssh_key in ~/.config/apt-pac/config.toml (or configure ~/.ssh/config)."
+                )
+            ),
+            highlight=False,
+        )
+
+
+def _resolve_aur_target_or_fail(pkg: str) -> str | None:
+    """Resolve an AUR package to its PackageBase, or report why it cannot be targeted."""
+    pkgbase = aur.resolve_aur_pkgbase(pkg)
+    if pkgbase:
+        return pkgbase
+    if aur.is_in_official_repos(pkg):
+        print_error(
+            f"[bold red]{_('E:')}[/bold red] "
+            + _(
+                "Package '{pkg}' is in the official repositories; AUR vote/flag actions only apply to AUR packages."
+            ).format(pkg=escape(pkg))
+        )
+        return None
+    print_error(
+        f"[bold red]{_('E:')}[/bold red] "
+        + _("Package '{pkg}' was not found in the AUR.").format(pkg=escape(pkg))
+    )
+    return None
+
+
+def _cmd_aur(extra_args, config, is_simulation: bool = False, quiet_level: int = 0) -> None:
+    """Handle `apt-pac aur` SSH actions (vote/unvote/flag/unflag) and quick help."""
+    if not extra_args or "-h" in extra_args or "--help" in extra_args:
+        console.print(
+            f"[bold]{_('Usage:')}[/bold] apt-pac aur <{_('subcommand')}> \\[{_('args')}...]"
+        )
+        console.print(f"\n[bold]{_('Subcommands:')}[/bold]")
+        opts_table = Table.grid(padding=(0, 2))
+        opts_table.add_column(style="bold green", no_wrap=True)
+        opts_table.add_column(overflow="fold")
+        opts_table.add_row(
+            "vote <pkg>...",
+            _("Vote for AUR package(s) via SSH"),
+        )
+        opts_table.add_row(
+            "unvote <pkg>...",
+            _("Remove your vote from AUR package(s) via SSH"),
+        )
+        opts_table.add_row(
+            "flag <pkg> <comment>",
+            _("Flag an AUR package out-of-date via SSH (-m/--comment)"),
+        )
+        opts_table.add_row(
+            "unflag <pkg>...",
+            _("Remove the out-of-date flag from AUR package(s) via SSH"),
+        )
+        opts_table.add_row(
+            "search <pattern>...",
+            _("Search only in the AUR (mirror of 'search --aur')"),
+        )
+        opts_table.add_row(
+            "show <pkg>...",
+            _("Show AUR package details only (mirror of 'show --aur')"),
+        )
+        opts_table.add_row(
+            "update",
+            _("AUR update note (mirror of 'update --aur')"),
+        )
+        opts_table.add_row(
+            "upgrade",
+            _("Upgrade only AUR packages (mirror of 'upgrade --aur')"),
+        )
+        console.print(Padding(opts_table, (0, 0, 0, 2)))
+        console.print(
+            f"\n[magenta]{_('N:')}[/magenta] "
+            + escape(
+                _(
+                    "AUR voting and flagging use SSH (aur@aur.archlinux.org). Configure [aur] ssh_key in config.toml or use ~/.ssh/config."
+                )
+            ),
+            highlight=False,
+        )
+        return
+
+    sub = extra_args[0]
+    rest = extra_args[1:]
+
+    if sub in ("vote", "unvote", "unflag"):
+        targets = [a for a in rest if not a.startswith("-")]
+        if not targets:
+            print_error(
+                f"[bold red]{_('E:')}[/bold red] "
+                + _("No package specified for 'aur {action}'.").format(action=escape(sub))
+            )
+            sys.exit(1)
+
+        had_error = False
+        for pkg in targets:
+            pkgbase = _resolve_aur_target_or_fail(pkg)
+            if not pkgbase:
+                had_error = True
+                continue
+            ok, msg = aur.run_aur_ssh_action(
+                sub, pkgbase, config=config, simulate=is_simulation
+            )
+            if not ok:
+                _print_aur_ssh_setup_hint(msg)
+                had_error = True
+                continue
+            if is_simulation:
+                print_info(f"{_('Simulation:')} {escape(msg)}")
+            elif msg:
+                print_success(msg)
+            elif quiet_level == 0:
+                done_map = {
+                    "vote": _("Voted for '{pkg}'."),
+                    "unvote": _("Removed vote from '{pkg}'."),
+                    "unflag": _("Unflagged '{pkg}'."),
+                }
+                print_success(done_map[sub].format(pkg=pkgbase))
+
+        if had_error:
+            sys.exit(1)
+        return
+
+    if sub == "flag":
+        comment_parts: list[str] = []
+        flag_comment: str | None = None
+        positionals: list[str] = []
+        i = 0
+        while i < len(rest):
+            arg = rest[i]
+            if arg.startswith("--comment="):
+                flag_comment = arg.split("=", 1)[1]
+            elif arg in ("-m", "--comment") and i + 1 < len(rest):
+                i += 1
+                flag_comment = rest[i]
+            elif not arg.startswith("-"):
+                positionals.append(arg)
+            i += 1
+
+        if not positionals:
+            print_error(
+                f"[bold red]{_('E:')}[/bold red] "
+                + _("No package specified for 'aur flag'.")
+            )
+            console.print(
+                f"[dim]{_('Usage: apt-pac aur flag <package> <comment>')}[/dim]",
+                highlight=False,
+            )
+            sys.exit(1)
+
+        pkg = positionals[0]
+        if flag_comment is not None:
+            comment = flag_comment.strip()
+        else:
+            comment_parts = positionals[1:]
+            comment = " ".join(comment_parts).strip()
+
+        if not comment:
+            print_error(
+                f"[bold red]{_('E:')}[/bold red] "
+                + _("A reason comment is required to flag an AUR package out-of-date.")
+            )
+            console.print(
+                f"[dim]{_('Usage: apt-pac aur flag <package> <comment>')}[/dim]",
+                highlight=False,
+            )
+            sys.exit(1)
+
+        pkgbase = _resolve_aur_target_or_fail(pkg)
+        if not pkgbase:
+            sys.exit(1)
+
+        ok, msg = aur.run_aur_ssh_action(
+            "flag", pkgbase, comment=comment, config=config, simulate=is_simulation
+        )
+        if not ok:
+            _print_aur_ssh_setup_hint(msg)
+            sys.exit(1)
+        if is_simulation:
+            print_info(f"{_('Simulation:')} {escape(msg)}")
+        elif msg:
+            print_success(msg)
+        elif quiet_level == 0:
+            print_success(_("Flagged '{pkg}' out-of-date.").format(pkg=pkgbase))
+        return
+
+    print_error(
+        f"[bold red]{_('E:')}[/bold red] "
+        + _("Unknown aur subcommand: {sub}").format(sub=escape(sub))
+    )
+    sys.exit(1)
+
+
 def _cmd_stats() -> None:
     console.print(f"\n[bold]{_('Package Statistics:')}[/bold]\n")
 
@@ -3707,17 +3943,20 @@ def _cmd_search_show(apt_cmd, extra_args, only_official, only_aur, aur_by=None) 
             return
 
         missing_official = []
-        for pkgname in queries:
-            formatted, _source = alpm_helper.get_package_info_formatted(pkgname)
-            if formatted:
-                if show_output in ["apt-pac", "apt"]:
-                    format_show(formatted)
+        if scope in ["both", "official"]:
+            for pkgname in queries:
+                formatted, _source = alpm_helper.get_package_info_formatted(pkgname)
+                if formatted:
+                    if show_output in ["apt-pac", "apt"]:
+                        format_show(formatted)
+                    else:
+                        print(formatted)
                 else:
-                    print(formatted)
-            else:
-                missing_official.append(pkgname)
+                    missing_official.append(pkgname)
+        else:
+            missing_official = list(queries)
 
-        if missing_official:
+        if missing_official and scope in ["both", "aur"]:
             with ui.status(
                 f"[magenta]{_('Checking AUR...')}[/magenta]", spinner="dots"
             ):
@@ -3732,9 +3971,18 @@ def _cmd_search_show(apt_cmd, extra_args, only_official, only_aur, aur_by=None) 
 
             still_missing = [p for p in missing_official if p not in found_aur_names]
             if still_missing:
-                print_error(
-                    f"[bold red]{_('E:')}[/bold red] {_('Package')} '{escape(' '.join(still_missing))}' {_('not found in repositories, local database, or')} AUR."
-                )
+                if scope == "aur":
+                    print_error(
+                        f"[bold red]{_('E:')}[/bold red] {_('Package')} '{escape(' '.join(still_missing))}' {_('not found in')} AUR."
+                    )
+                else:
+                    print_error(
+                        f"[bold red]{_('E:')}[/bold red] {_('Package')} '{escape(' '.join(still_missing))}' {_('not found in repositories, local database, or')} AUR."
+                    )
+        elif missing_official and scope == "official":
+            print_error(
+                f"[bold red]{_('E:')}[/bold red] {_('Package')} '{escape(' '.join(missing_official))}' {_('not found in official repositories.')}"
+            )
 
 
 def _cmd_update(
@@ -4099,6 +4347,18 @@ def execute_command(apt_cmd, extra_args):
             )
         sys.exit(1)
 
+    # Rewrite AUR-only mirror aliases: `apt-pac aur <search|show|update|upgrade>`
+    # -> `<cmd> --aur ...` so every flag, privilege check, and handler stays identical.
+    if apt_cmd == "aur" and "-h" not in extra_args and "--help" not in extra_args:
+        for i, tok in enumerate(extra_args):
+            if not tok.startswith("-"):
+                if tok in ("search", "show", "update", "upgrade"):
+                    extra_args = list(extra_args[:i]) + list(extra_args[i + 1 :])
+                    apt_cmd = tok
+                    if "--aur" not in extra_args and "--aur-only" not in extra_args:
+                        extra_args.insert(0, "--aur")
+                break
+
     # Parse global flags early (before processing commands)
     auto_confirm = False
     quiet_level = 0
@@ -4446,6 +4706,9 @@ def execute_command(apt_cmd, extra_args):
         return
     elif apt_cmd in ("history", "log"):
         _cmd_history(extra_args, config, quiet_level=quiet_level)
+        return
+    elif apt_cmd == "aur":
+        _cmd_aur(extra_args, config, is_simulation=is_simulation, quiet_level=quiet_level)
         return
     elif apt_cmd == "news":
         _cmd_news()

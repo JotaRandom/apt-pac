@@ -30,6 +30,7 @@ _apt_pac() {
         'stats:Show package statistics'
         'history:Show pacman package history and change analytics'
         'log:Alias for history'
+        'aur:AUR SSH actions (vote, unvote, flag, unflag) and --aur mirrors'
         'edit-sources:Edit pacman.conf'
         'config:Display pacman configuration'
         'config-diff:Review and diff .pacnew/.pacsave config files'
@@ -109,6 +110,9 @@ _apt_pac() {
                     ;;
                 history|log)
                     _arguments '-n[Max entries]:count' '--limit=[Max entries]:count' '--stats[Show change analytics]' '--analytics[Show change analytics]' '--commands[Show apt-pac command log]'
+                    ;;
+                aur)
+                    _arguments '1:action:(vote unvote flag unflag search show update upgrade)' '-m[Out-of-date comment]:comment' '--comment=[Out-of-date comment]:comment' '*:package'
                     ;;
                 *)
                     ;;

@@ -70,7 +70,7 @@
 - [x] **Version Policy**: `apt policy` displays installed vs candidate versions
 - [x] **Download-Only Mode**: `--download-only` flag for package caching
 - [x] **Automatic PKGBUILD Review**: Security prompts before building
-- [ ] **AUR Voting**: Vote for packages from CLI
+- [x] **AUR Voting**: `apt-pac aur vote|unvote <pkg>...` via official `aurweb` SSH interface (`aur@aur.archlinux.org`, configurable via `[aur]` in `config.toml`), plus `apt-pac aur search|show|update|upgrade` mirrors
 - [ ] **Local Repository**: Create custom package repos
 - [x] **Change Analytics**: `apt-pac history` / `log` parses `/var/log/pacman.log` (table, glob filter, `-n/--limit`, `--stats/--analytics`) and `--commands` reads `history.log` (with `[logging]` config & `--no-log`)
 
@@ -81,7 +81,7 @@
 - [x] **Provides/Replaces Handling**: Check provides and replaces lists (official repos + AUR RPC v5) before declaring "not found"
 - [x] **PKGBUILD Review Prompts**: Security-focused review before building untrusted code
 - [x] **VCS Package Updates**: Smart version checking for `-git`, `-svn`, `-hg`, `-bzr`, `-darcs` packages
-- [ ] **Out-of-date Flagging**: Integration with AUR's flag system
+- [x] **Out-of-date Flagging**: `apt-pac aur flag <pkg> <comment>` / `unflag <pkg>...` via official `aurweb` SSH interface (`-m`/`--comment`, automatic `PackageBase` resolution)
 
 ### Package Management
 - [x] **Downgrade Support**: `apt install package=version` syntax (cache-only for Arch rolling-release safety, with downgrade warnings and cached version listing)
@@ -97,7 +97,6 @@
 - [ ] **Interactive Resolver**: When conflicts arise, offer choices
 
 ### Performance
-- [ ] **Parallel AUR Builds**: Build independent packages concurrently
 - [ ] **PKGBUILD Cache**: Avoid re-parsing on subsequent operations
 - [x] **ccache/sccache Hints**: Suggest compiler cache for frequent C/C++ and Rust AUR rebuilds (inspects `makepkg.conf` / `RUSTC_WRAPPER`, configurable via `compiler_cache_hints`)
 

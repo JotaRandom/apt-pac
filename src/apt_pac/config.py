@@ -53,6 +53,11 @@ DEFAULT_CONFIG = {
         "log_file": "",
         "pacman_log": "/var/log/pacman.log",
     },
+    "aur": {
+        "ssh_key": "",
+        "ssh_host": "aur.archlinux.org",
+        "ssh_user": "aur",
+    },
 }
 
 DEFAULT_CONFIG_TOML = """# apt-pac Configuration File
@@ -133,6 +138,15 @@ log_file = ""
 
 # Path to pacman's log file (used by 'apt-pac history' / analytics)
 pacman_log = "/var/log/pacman.log"
+
+[aur]
+# SSH private key used for AUR actions (vote, unvote, flag, unflag)
+# Empty = use default ~/.ssh/config or ssh-agent (e.g. "~/.ssh/aur")
+ssh_key = ""
+
+# AUR SSH host and user (defaults match official Arch Linux AUR)
+ssh_host = "aur.archlinux.org"
+ssh_user = "aur"
 """
 
 def _get_config_dir() -> Path | None:
@@ -397,6 +411,18 @@ class Config:
                     config["logging"][skey], str
                 ):
                     config["logging"][skey] = DEFAULT_CONFIG["logging"][skey]
+
+        if "aur" in config and isinstance(config["aur"], dict):
+            if "ssh_key" in config["aur"] and not isinstance(
+                config["aur"]["ssh_key"], str
+            ):
+                config["aur"]["ssh_key"] = DEFAULT_CONFIG["aur"]["ssh_key"]
+            for skey in ("ssh_host", "ssh_user"):
+                if skey in config["aur"] and (
+                    not isinstance(config["aur"][skey], str)
+                    or not config["aur"][skey].strip()
+                ):
+                    config["aur"][skey] = DEFAULT_CONFIG["aur"][skey]
 
         return True
 

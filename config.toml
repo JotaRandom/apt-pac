@@ -76,3 +76,12 @@ log_file = ""
 
 # Path to pacman's log file (used by 'apt-pac history' / analytics)
 pacman_log = "/var/log/pacman.log"
+
+[aur]
+# SSH private key used for AUR actions (vote, unvote, flag, unflag)
+# Empty = use default ~/.ssh/config or ssh-agent (e.g. "~/.ssh/aur")
+ssh_key = ""
+
+# AUR SSH host and user (defaults match official Arch Linux AUR)
+ssh_host = "aur.archlinux.org"
+ssh_user = "aur"

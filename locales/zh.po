@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: apt-pac 2026.01.28\n"
 "Report-Msgid-Bugs-To: https://github.com/JotaRandom/apt-pac/issues\n"
-"POT-Creation-Date: 2027-01-02 05:14-0300\n"
+"POT-Creation-Date: 2027-01-02 05:24-0300\n"
 "PO-Revision-Date: 2026-11-22 04:23-0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -16,39 +16,44 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/apt_pac/aur.py:305 src/apt_pac/commands.py:696
-#: src/apt_pac/commands.py:815 src/apt_pac/commands.py:1801
-#: src/apt_pac/commands.py:1904 src/apt_pac/commands.py:2125
-#: src/apt_pac/commands.py:2139 src/apt_pac/commands.py:2218
-#: src/apt_pac/commands.py:2290 src/apt_pac/commands.py:2367
-#: src/apt_pac/commands.py:2388 src/apt_pac/commands.py:2434
-#: src/apt_pac/commands.py:2448 src/apt_pac/commands.py:2505
-#: src/apt_pac/commands.py:2581 src/apt_pac/commands.py:2599
-#: src/apt_pac/commands.py:2623 src/apt_pac/commands.py:2842
-#: src/apt_pac/commands.py:2850 src/apt_pac/commands.py:2857
-#: src/apt_pac/commands.py:3160 src/apt_pac/commands.py:3170
-#: src/apt_pac/commands.py:3280 src/apt_pac/commands.py:3293
-#: src/apt_pac/commands.py:3345 src/apt_pac/commands.py:3353
-#: src/apt_pac/commands.py:3517 src/apt_pac/commands.py:3524
-#: src/apt_pac/commands.py:3531 src/apt_pac/commands.py:3552
-#: src/apt_pac/commands.py:3560 src/apt_pac/commands.py:3569
-#: src/apt_pac/commands.py:3579 src/apt_pac/commands.py:3593
-#: src/apt_pac/commands.py:3613 src/apt_pac/commands.py:3632
-#: src/apt_pac/commands.py:3673 src/apt_pac/commands.py:3692
-#: src/apt_pac/commands.py:3736 src/apt_pac/commands.py:3755
-#: src/apt_pac/commands.py:3833 src/apt_pac/commands.py:3863
-#: src/apt_pac/commands.py:3934 src/apt_pac/commands.py:4002
-#: src/apt_pac/commands.py:4061 src/apt_pac/commands.py:4091
-#: src/apt_pac/commands.py:4098 src/apt_pac/commands.py:4378
-#: src/apt_pac/commands.py:4381 src/apt_pac/commands.py:4385
-#: src/apt_pac/commands.py:4388 src/apt_pac/__main__.py:74
-#: src/apt_pac/pacnew.py:555 src/apt_pac/pacnew.py:569
-#: src/apt_pac/pacnew.py:582 src/apt_pac/pacnew.py:597
-#: src/apt_pac/pacnew.py:610 src/apt_pac/sources.py:77
-#: src/apt_pac/sources.py:87 src/apt_pac/sources.py:130
-#: src/apt_pac/sources.py:153 src/apt_pac/sources.py:159
-#: src/apt_pac/sources.py:170 src/apt_pac/sources.py:343
-#: src/apt_pac/sources.py:457
+#: src/apt_pac/aur.py:305 src/apt_pac/commands.py:697
+#: src/apt_pac/commands.py:816 src/apt_pac/commands.py:1802
+#: src/apt_pac/commands.py:1905 src/apt_pac/commands.py:2126
+#: src/apt_pac/commands.py:2140 src/apt_pac/commands.py:2219
+#: src/apt_pac/commands.py:2291 src/apt_pac/commands.py:2368
+#: src/apt_pac/commands.py:2389 src/apt_pac/commands.py:2435
+#: src/apt_pac/commands.py:2449 src/apt_pac/commands.py:2506
+#: src/apt_pac/commands.py:2582 src/apt_pac/commands.py:2600
+#: src/apt_pac/commands.py:2624 src/apt_pac/commands.py:2843
+#: src/apt_pac/commands.py:2851 src/apt_pac/commands.py:2858
+#: src/apt_pac/commands.py:3109 src/apt_pac/commands.py:3121
+#: src/apt_pac/commands.py:3134 src/apt_pac/commands.py:3161
+#: src/apt_pac/commands.py:3168 src/apt_pac/commands.py:3235
+#: src/apt_pac/commands.py:3287 src/apt_pac/commands.py:3305
+#: src/apt_pac/commands.py:3333 src/apt_pac/commands.py:3396
+#: src/apt_pac/commands.py:3406 src/apt_pac/commands.py:3516
+#: src/apt_pac/commands.py:3529 src/apt_pac/commands.py:3581
+#: src/apt_pac/commands.py:3589 src/apt_pac/commands.py:3753
+#: src/apt_pac/commands.py:3760 src/apt_pac/commands.py:3767
+#: src/apt_pac/commands.py:3788 src/apt_pac/commands.py:3796
+#: src/apt_pac/commands.py:3805 src/apt_pac/commands.py:3815
+#: src/apt_pac/commands.py:3829 src/apt_pac/commands.py:3849
+#: src/apt_pac/commands.py:3868 src/apt_pac/commands.py:3909
+#: src/apt_pac/commands.py:3928 src/apt_pac/commands.py:3976
+#: src/apt_pac/commands.py:3980 src/apt_pac/commands.py:3984
+#: src/apt_pac/commands.py:4003 src/apt_pac/commands.py:4081
+#: src/apt_pac/commands.py:4111 src/apt_pac/commands.py:4182
+#: src/apt_pac/commands.py:4250 src/apt_pac/commands.py:4309
+#: src/apt_pac/commands.py:4339 src/apt_pac/commands.py:4346
+#: src/apt_pac/commands.py:4638 src/apt_pac/commands.py:4641
+#: src/apt_pac/commands.py:4645 src/apt_pac/commands.py:4648
+#: src/apt_pac/__main__.py:74 src/apt_pac/pacnew.py:555
+#: src/apt_pac/pacnew.py:569 src/apt_pac/pacnew.py:582
+#: src/apt_pac/pacnew.py:597 src/apt_pac/pacnew.py:610
+#: src/apt_pac/sources.py:77 src/apt_pac/sources.py:87
+#: src/apt_pac/sources.py:130 src/apt_pac/sources.py:153
+#: src/apt_pac/sources.py:159 src/apt_pac/sources.py:170
+#: src/apt_pac/sources.py:343 src/apt_pac/sources.py:457
 msgid "E:"
 msgstr ""
 
@@ -69,15 +74,15 @@ msgstr ""
 msgid "Cannot install conflicting packages in the same transaction."
 msgstr ""
 
-#: src/apt_pac/aur.py:326 src/apt_pac/aur.py:345 src/apt_pac/commands.py:678
-#: src/apt_pac/commands.py:826 src/apt_pac/commands.py:1788
-#: src/apt_pac/commands.py:1860 src/apt_pac/commands.py:1986
-#: src/apt_pac/commands.py:2236 src/apt_pac/commands.py:2473
-#: src/apt_pac/commands.py:2527 src/apt_pac/commands.py:2804
-#: src/apt_pac/commands.py:2865 src/apt_pac/commands.py:2876
-#: src/apt_pac/commands.py:2887 src/apt_pac/commands.py:3598
-#: src/apt_pac/commands.py:4262 src/apt_pac/commands.py:4298
-#: src/apt_pac/config.py:262 src/apt_pac/config.py:263
+#: src/apt_pac/aur.py:326 src/apt_pac/aur.py:345 src/apt_pac/commands.py:679
+#: src/apt_pac/commands.py:827 src/apt_pac/commands.py:1789
+#: src/apt_pac/commands.py:1861 src/apt_pac/commands.py:1987
+#: src/apt_pac/commands.py:2237 src/apt_pac/commands.py:2474
+#: src/apt_pac/commands.py:2528 src/apt_pac/commands.py:2805
+#: src/apt_pac/commands.py:2866 src/apt_pac/commands.py:2877
+#: src/apt_pac/commands.py:2888 src/apt_pac/commands.py:3834
+#: src/apt_pac/commands.py:4522 src/apt_pac/commands.py:4558
+#: src/apt_pac/config.py:276 src/apt_pac/config.py:277
 #: src/apt_pac/pacnew.py:286 src/apt_pac/pacnew.py:294
 #: src/apt_pac/pacnew.py:312 src/apt_pac/pacnew.py:320
 #: src/apt_pac/pkgbuild_review.py:334 src/apt_pac/sources.py:89
@@ -162,15 +167,17 @@ msgstr ""
 
 #: src/apt_pac/aur.py:912 src/apt_pac/aur.py:920 src/apt_pac/aur.py:1027
 #: src/apt_pac/aur.py:1686 src/apt_pac/aur.py:1695 src/apt_pac/aur.py:1706
-#: src/apt_pac/aur.py:1715 src/apt_pac/commands.py:2247
-#: src/apt_pac/commands.py:2255 src/apt_pac/commands.py:2280
-#: src/apt_pac/commands.py:2297 src/apt_pac/commands.py:2313
-#: src/apt_pac/commands.py:2335 src/apt_pac/commands.py:2745
-#: src/apt_pac/commands.py:2774 src/apt_pac/commands.py:2783
-#: src/apt_pac/commands.py:2813 src/apt_pac/commands.py:3000
-#: src/apt_pac/commands.py:3318 src/apt_pac/commands.py:3510
-#: src/apt_pac/commands.py:3790 src/apt_pac/commands.py:4191
-#: src/apt_pac/commands.py:4306 src/apt_pac/pacnew.py:279
+#: src/apt_pac/aur.py:1715 src/apt_pac/commands.py:2248
+#: src/apt_pac/commands.py:2256 src/apt_pac/commands.py:2281
+#: src/apt_pac/commands.py:2298 src/apt_pac/commands.py:2314
+#: src/apt_pac/commands.py:2336 src/apt_pac/commands.py:2746
+#: src/apt_pac/commands.py:2775 src/apt_pac/commands.py:2784
+#: src/apt_pac/commands.py:2814 src/apt_pac/commands.py:3001
+#: src/apt_pac/commands.py:3113 src/apt_pac/commands.py:3127
+#: src/apt_pac/commands.py:3137 src/apt_pac/commands.py:3218
+#: src/apt_pac/commands.py:3554 src/apt_pac/commands.py:3746
+#: src/apt_pac/commands.py:4038 src/apt_pac/commands.py:4451
+#: src/apt_pac/commands.py:4566 src/apt_pac/pacnew.py:279
 msgid "N:"
 msgstr ""
 
@@ -214,7 +221,7 @@ msgstr ""
 msgid "Please enter a valid number."
 msgstr ""
 
-#: src/apt_pac/aur.py:1029 src/apt_pac/commands.py:2337
+#: src/apt_pac/aur.py:1029 src/apt_pac/commands.py:2338
 #, python-brace-format
 msgid "Package '{pkg}' is replaced by official package '{replacement}'."
 msgstr ""
@@ -252,11 +259,11 @@ msgstr ""
 msgid "Nothing to do."
 msgstr ""
 
-#: src/apt_pac/aur.py:1190 src/apt_pac/aur.py:1220 src/apt_pac/commands.py:555
-#: src/apt_pac/commands.py:616 src/apt_pac/commands.py:619
-#: src/apt_pac/commands.py:684 src/apt_pac/commands.py:691
-#: src/apt_pac/commands.py:2350 src/apt_pac/commands.py:2361
-#: src/apt_pac/commands.py:4280 src/apt_pac/__main__.py:59
+#: src/apt_pac/aur.py:1190 src/apt_pac/aur.py:1220 src/apt_pac/commands.py:556
+#: src/apt_pac/commands.py:617 src/apt_pac/commands.py:620
+#: src/apt_pac/commands.py:685 src/apt_pac/commands.py:692
+#: src/apt_pac/commands.py:2351 src/apt_pac/commands.py:2362
+#: src/apt_pac/commands.py:4540 src/apt_pac/__main__.py:59
 #: src/apt_pac/__main__.py:65 src/apt_pac/pkgbuild_review.py:351
 msgid "Aborted."
 msgstr ""
@@ -274,7 +281,7 @@ msgstr ""
 msgid "0 upgraded, {count} newly installed, 0 to remove and 0 not upgraded."
 msgstr ""
 
-#: src/apt_pac/aur.py:1217 src/apt_pac/aur.py:1219 src/apt_pac/commands.py:689
+#: src/apt_pac/aur.py:1217 src/apt_pac/aur.py:1219 src/apt_pac/commands.py:690
 msgid "Do you want to continue?"
 msgstr ""
 
@@ -369,1179 +376,1315 @@ msgstr ""
 msgid "Unknown version option:"
 msgstr ""
 
-#: src/apt_pac/commands.py:362 src/apt_pac/commands.py:3921
+#: src/apt_pac/commands.py:363 src/apt_pac/commands.py:4169
 msgid "unknown"
 msgstr ""
 
-#: src/apt_pac/commands.py:368 src/apt_pac/commands.py:4327
+#: src/apt_pac/commands.py:369 src/apt_pac/commands.py:4587
 msgid "0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded."
 msgstr ""
 
-#: src/apt_pac/commands.py:406 src/apt_pac/commands.py:1767
-#: src/apt_pac/commands.py:2048 src/apt_pac/commands.py:2057
-#: src/apt_pac/commands.py:2060 src/apt_pac/commands.py:2063
-#: src/apt_pac/commands.py:2089 src/apt_pac/commands.py:2112
-#: src/apt_pac/commands.py:2159 src/apt_pac/commands.py:2184
+#: src/apt_pac/commands.py:407 src/apt_pac/commands.py:1768
+#: src/apt_pac/commands.py:2049 src/apt_pac/commands.py:2058
+#: src/apt_pac/commands.py:2061 src/apt_pac/commands.py:2064
+#: src/apt_pac/commands.py:2090 src/apt_pac/commands.py:2113
+#: src/apt_pac/commands.py:2160 src/apt_pac/commands.py:2185
 #: src/apt_pac/ui.py:171 src/apt_pac/ui.py:227
 msgid "installed"
 msgstr ""
 
-#: src/apt_pac/commands.py:417
+#: src/apt_pac/commands.py:418
 msgid "Suggested packages:"
 msgstr ""
 
-#: src/apt_pac/commands.py:425
+#: src/apt_pac/commands.py:426
 msgid "The following packages are no longer required:"
 msgstr ""
 
-#: src/apt_pac/commands.py:429
+#: src/apt_pac/commands.py:430
 msgid "Use"
 msgstr ""
 
-#: src/apt_pac/commands.py:429
+#: src/apt_pac/commands.py:430
 msgid "to remove them."
 msgstr ""
 
-#: src/apt_pac/commands.py:445
+#: src/apt_pac/commands.py:446
 msgid "Summary:"
 msgstr ""
 
-#: src/apt_pac/commands.py:445
+#: src/apt_pac/commands.py:446
 msgid "Upgrading:"
 msgstr ""
 
-#: src/apt_pac/commands.py:445
+#: src/apt_pac/commands.py:446
 msgid "Installing:"
 msgstr ""
 
-#: src/apt_pac/commands.py:445
+#: src/apt_pac/commands.py:446
 msgid "Removals:"
 msgstr ""
 
-#: src/apt_pac/commands.py:445
+#: src/apt_pac/commands.py:446
 msgid "Not Upgrading:"
 msgstr ""
 
-#: src/apt_pac/commands.py:461 src/apt_pac/commands.py:467
+#: src/apt_pac/commands.py:462 src/apt_pac/commands.py:468
 msgid "Unknown"
 msgstr ""
 
-#: src/apt_pac/commands.py:478
+#: src/apt_pac/commands.py:479
 msgid "Download Size:"
 msgstr ""
 
-#: src/apt_pac/commands.py:481
+#: src/apt_pac/commands.py:482
 msgid "Freed Space:"
 msgstr ""
 
-#: src/apt_pac/commands.py:485
+#: src/apt_pac/commands.py:486
 msgid "Installed Size:"
 msgstr ""
 
-#: src/apt_pac/commands.py:532
+#: src/apt_pac/commands.py:533
 msgid "Continue?"
 msgstr ""
 
-#: src/apt_pac/commands.py:539
+#: src/apt_pac/commands.py:540
 msgid "Space needed:"
 msgstr ""
 
-#: src/apt_pac/commands.py:539
+#: src/apt_pac/commands.py:540
 msgid "available"
 msgstr ""
 
-#: src/apt_pac/commands.py:543
+#: src/apt_pac/commands.py:544
 msgid "More space needed in"
 msgstr ""
 
-#: src/apt_pac/commands.py:543
+#: src/apt_pac/commands.py:544
 msgid "than available"
 msgstr ""
 
-#: src/apt_pac/commands.py:548
+#: src/apt_pac/commands.py:549
 msgid "Installation may fail, Continue?"
 msgstr ""
 
-#: src/apt_pac/commands.py:603
+#: src/apt_pac/commands.py:604
 msgid "You are trying to remove a core system package:"
 msgstr ""
 
-#: src/apt_pac/commands.py:607
+#: src/apt_pac/commands.py:608
 msgid "Removing this package may render your system unbootable."
 msgstr ""
 
-#: src/apt_pac/commands.py:609
+#: src/apt_pac/commands.py:610
 msgid "Yes, I know what I am doing"
 msgstr ""
 
-#: src/apt_pac/commands.py:612
+#: src/apt_pac/commands.py:613
 msgid "To proceed, type"
 msgstr ""
 
-#: src/apt_pac/commands.py:642 src/apt_pac/commands.py:2459
-#: src/apt_pac/commands.py:2513
+#: src/apt_pac/commands.py:643 src/apt_pac/commands.py:2460
+#: src/apt_pac/commands.py:2514
 msgid "E"
 msgstr ""
 
-#: src/apt_pac/commands.py:642 src/apt_pac/commands.py:2459
-#: src/apt_pac/commands.py:2513 src/apt_pac/commands.py:3293
-#: src/apt_pac/commands.py:3353 src/apt_pac/commands.py:3569
-#: src/apt_pac/commands.py:3579 src/apt_pac/commands.py:3706
+#: src/apt_pac/commands.py:643 src/apt_pac/commands.py:2460
+#: src/apt_pac/commands.py:2514 src/apt_pac/commands.py:3529
+#: src/apt_pac/commands.py:3589 src/apt_pac/commands.py:3805
+#: src/apt_pac/commands.py:3815 src/apt_pac/commands.py:3942
 msgid "No package specified"
 msgstr ""
 
-#: src/apt_pac/commands.py:678
+#: src/apt_pac/commands.py:679
 msgid "You are about to remove"
 msgstr ""
 
-#: src/apt_pac/commands.py:678
+#: src/apt_pac/commands.py:679
 msgid "packages"
 msgstr ""
 
-#: src/apt_pac/commands.py:678
+#: src/apt_pac/commands.py:679
 msgid "Threshold"
 msgstr ""
 
-#: src/apt_pac/commands.py:682
+#: src/apt_pac/commands.py:683
 msgid "Are you sure you want to proceed?"
 msgstr ""
 
-#: src/apt_pac/commands.py:696
+#: src/apt_pac/commands.py:697
 msgid "Failed to calculate removal summary: "
 msgstr ""
 
-#: src/apt_pac/commands.py:779
+#: src/apt_pac/commands.py:780
 msgid "Connecting..."
 msgstr ""
 
-#: src/apt_pac/commands.py:923
+#: src/apt_pac/commands.py:924
 msgid "Failed to synchronize databases"
 msgstr ""
 
-#: src/apt_pac/commands.py:939
+#: src/apt_pac/commands.py:940
 msgid "Failed to run pacman"
 msgstr ""
 
-#: src/apt_pac/commands.py:987
+#: src/apt_pac/commands.py:988
 msgid "in cache"
 msgstr ""
 
-#: src/apt_pac/commands.py:1386
+#: src/apt_pac/commands.py:1387
 msgid "Processing"
 msgstr ""
 
-#: src/apt_pac/commands.py:1525
+#: src/apt_pac/commands.py:1526
 msgid "Downloading"
 msgstr ""
 
-#: src/apt_pac/commands.py:1579
+#: src/apt_pac/commands.py:1580
 msgid "Installing"
 msgstr ""
 
-#: src/apt_pac/commands.py:1581
+#: src/apt_pac/commands.py:1582
 msgid "Upgrading"
 msgstr ""
 
-#: src/apt_pac/commands.py:1583 src/apt_pac/commands.py:1706
+#: src/apt_pac/commands.py:1584 src/apt_pac/commands.py:1707
 #: src/apt_pac/pacnew.py:592
 msgid "Removing"
 msgstr ""
 
-#: src/apt_pac/commands.py:1604
+#: src/apt_pac/commands.py:1605
 msgid "Checking keys"
 msgstr ""
 
-#: src/apt_pac/commands.py:1606
+#: src/apt_pac/commands.py:1607
 msgid "Checking integrity"
 msgstr ""
 
-#: src/apt_pac/commands.py:1608
+#: src/apt_pac/commands.py:1609
 msgid "Checking conflicts"
 msgstr ""
 
-#: src/apt_pac/commands.py:1610
+#: src/apt_pac/commands.py:1611
 msgid "Checking disk space"
 msgstr ""
 
-#: src/apt_pac/commands.py:1612
+#: src/apt_pac/commands.py:1613
 msgid "Loading packages"
 msgstr ""
 
-#: src/apt_pac/commands.py:1636
+#: src/apt_pac/commands.py:1637
 msgid "Selecting previously unselected package"
 msgstr ""
 
-#: src/apt_pac/commands.py:1641 src/apt_pac/commands.py:1654
-#: src/apt_pac/commands.py:1685 src/apt_pac/commands.py:1701
+#: src/apt_pac/commands.py:1642 src/apt_pac/commands.py:1655
+#: src/apt_pac/commands.py:1686 src/apt_pac/commands.py:1702
 msgid "Reading database"
 msgstr ""
 
-#: src/apt_pac/commands.py:1641 src/apt_pac/commands.py:1654
-#: src/apt_pac/commands.py:1685 src/apt_pac/commands.py:1701
+#: src/apt_pac/commands.py:1642 src/apt_pac/commands.py:1655
+#: src/apt_pac/commands.py:1686 src/apt_pac/commands.py:1702
 msgid "files and directories currently installed"
 msgstr ""
 
-#: src/apt_pac/commands.py:1647 src/apt_pac/commands.py:1673
-#: src/apt_pac/commands.py:1678 src/apt_pac/commands.py:1694
+#: src/apt_pac/commands.py:1648 src/apt_pac/commands.py:1674
+#: src/apt_pac/commands.py:1679 src/apt_pac/commands.py:1695
 msgid "Unpacking"
 msgstr ""
 
-#: src/apt_pac/commands.py:1663 src/apt_pac/commands.py:1690
+#: src/apt_pac/commands.py:1664 src/apt_pac/commands.py:1691
 msgid "Preparing to unpack"
 msgstr ""
 
-#: src/apt_pac/commands.py:1668
+#: src/apt_pac/commands.py:1669
 msgid "dpkg: warning: downgrading"
 msgstr ""
 
-#: src/apt_pac/commands.py:1668
+#: src/apt_pac/commands.py:1669
 msgid "from"
 msgstr ""
 
-#: src/apt_pac/commands.py:1668
+#: src/apt_pac/commands.py:1669
 msgid "to"
 msgstr ""
 
-#: src/apt_pac/commands.py:1731
+#: src/apt_pac/commands.py:1732
 msgid "Processing triggers for"
 msgstr ""
 
-#: src/apt_pac/commands.py:1745
+#: src/apt_pac/commands.py:1746
 msgid "Setting up system"
 msgstr ""
 
-#: src/apt_pac/commands.py:1770
+#: src/apt_pac/commands.py:1771
 msgid "pending"
 msgstr ""
 
-#: src/apt_pac/commands.py:1860
+#: src/apt_pac/commands.py:1861
 msgid "Configuration file updates detected (.pacnew/.pacsave/.pacorig):"
 msgstr ""
 
-#: src/apt_pac/commands.py:1885
+#: src/apt_pac/commands.py:1886
 msgid ""
 "Review these files (e.g. with apt-pac config-diff or pacdiff) to merge "
 "changes."
 msgstr ""
 
-#: src/apt_pac/commands.py:1904
+#: src/apt_pac/commands.py:1905
 msgid "Error running pacman: "
 msgstr ""
 
-#: src/apt_pac/commands.py:1924 src/apt_pac/commands.py:2717
-#: src/apt_pac/commands.py:2944 src/apt_pac/commands.py:3503
-#: src/apt_pac/ui.py:599
+#: src/apt_pac/commands.py:1925 src/apt_pac/commands.py:2718
+#: src/apt_pac/commands.py:2945 src/apt_pac/commands.py:3178
+#: src/apt_pac/commands.py:3739 src/apt_pac/ui.py:599
 msgid "Usage:"
 msgstr ""
 
-#: src/apt_pac/commands.py:1924 src/apt_pac/commands.py:2944
+#: src/apt_pac/commands.py:1925 src/apt_pac/commands.py:2945
 #: src/apt_pac/ui.py:599
 msgid "options"
 msgstr ""
 
-#: src/apt_pac/commands.py:1925 src/apt_pac/commands.py:2946
+#: src/apt_pac/commands.py:1926 src/apt_pac/commands.py:2947
 msgid "Options:"
 msgstr ""
 
-#: src/apt_pac/commands.py:1929
+#: src/apt_pac/commands.py:1930
 msgid "List installed packages with details"
 msgstr ""
 
-#: src/apt_pac/commands.py:1930
+#: src/apt_pac/commands.py:1931
 msgid "List upgradable packages"
 msgstr ""
 
-#: src/apt_pac/commands.py:1931
+#: src/apt_pac/commands.py:1932
 msgid "List manually installed packages"
 msgstr ""
 
-#: src/apt_pac/commands.py:1932
+#: src/apt_pac/commands.py:1933
 msgid "List all available package versions"
 msgstr ""
 
-#: src/apt_pac/commands.py:1933
+#: src/apt_pac/commands.py:1934
 msgid "List packages in a specific repository"
 msgstr ""
 
-#: src/apt_pac/commands.py:1974
+#: src/apt_pac/commands.py:1975
 msgid "Listing"
 msgstr ""
 
-#: src/apt_pac/commands.py:1974 src/apt_pac/commands.py:3785
-#: src/apt_pac/commands.py:4295 src/apt_pac/ui.py:118 src/apt_pac/ui.py:121
+#: src/apt_pac/commands.py:1975 src/apt_pac/commands.py:4033
+#: src/apt_pac/commands.py:4555 src/apt_pac/ui.py:118 src/apt_pac/ui.py:121
 #: src/apt_pac/ui.py:125
 msgid "Done"
 msgstr ""
 
-#: src/apt_pac/commands.py:1986
+#: src/apt_pac/commands.py:1987
 msgid "Partial upgrades are not supported on Arch Linux."
 msgstr ""
 
-#: src/apt_pac/commands.py:1989
+#: src/apt_pac/commands.py:1990
 msgid "It is recommended to run a full system upgrade instead."
 msgstr ""
 
-#: src/apt_pac/commands.py:2008
+#: src/apt_pac/commands.py:2009
 msgid "upgradable from:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2012
+#: src/apt_pac/commands.py:2013
 msgid "All packages are up to date."
 msgstr ""
 
-#: src/apt_pac/commands.py:2046
+#: src/apt_pac/commands.py:2047
 msgid "orphan"
 msgstr ""
 
-#: src/apt_pac/commands.py:2054
+#: src/apt_pac/commands.py:2055
 msgid "installed by"
 msgstr ""
 
-#: src/apt_pac/commands.py:2060
+#: src/apt_pac/commands.py:2061
 msgid "outdated"
 msgstr ""
 
-#: src/apt_pac/commands.py:2125
+#: src/apt_pac/commands.py:2126
 msgid "No repository specified"
 msgstr ""
 
-#: src/apt_pac/commands.py:2139
+#: src/apt_pac/commands.py:2140
 msgid "Repository"
 msgstr ""
 
-#: src/apt_pac/commands.py:2139
+#: src/apt_pac/commands.py:2140
 msgid "not found"
 msgstr ""
 
-#: src/apt_pac/commands.py:2219
+#: src/apt_pac/commands.py:2220
 msgid "Invalid package version specification:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2238
+#: src/apt_pac/commands.py:2239
 #, python-brace-format
 msgid "Downgrading {pkg} ({old} -> {new}) from local cache."
 msgstr ""
 
-#: src/apt_pac/commands.py:2249
+#: src/apt_pac/commands.py:2250
 #, python-brace-format
 msgid ""
 "Arch Linux is a rolling release and downgrades/partial upgrades are "
 "unsupported; consider adding {pkg} to IgnorePkg temporarily if needed."
 msgstr ""
 
-#: src/apt_pac/commands.py:2257
+#: src/apt_pac/commands.py:2258
 #, python-brace-format
 msgid "Using cached package '{filename}' for {pkg}={ver}."
 msgstr ""
 
-#: src/apt_pac/commands.py:2282
+#: src/apt_pac/commands.py:2283
 #, python-brace-format
 msgid ""
 "Version '{ver}' of '{pkg}' is the current repository version; installing "
 "from official repositories."
 msgstr ""
 
-#: src/apt_pac/commands.py:2292
+#: src/apt_pac/commands.py:2293
 #, python-brace-format
 msgid "Version '{ver}' for '{pkg}' was not found in the local package cache."
 msgstr ""
 
-#: src/apt_pac/commands.py:2299
+#: src/apt_pac/commands.py:2300
 msgid ""
 "Arch Linux is a rolling release and repositories only keep the latest "
 "version; pkg=version installs versions available in pacman's local cache (/"
 "var/cache/pacman/pkg/)."
 msgstr ""
 
-#: src/apt_pac/commands.py:2314
+#: src/apt_pac/commands.py:2315
 #, python-brace-format
 msgid "Available cached versions for '{pkg}':"
 msgstr ""
 
-#: src/apt_pac/commands.py:2321
+#: src/apt_pac/commands.py:2322
 #, python-brace-format
 msgid "No cached versions found for '{pkg}'."
 msgstr ""
 
-#: src/apt_pac/commands.py:2367 src/apt_pac/commands.py:2505
+#: src/apt_pac/commands.py:2368 src/apt_pac/commands.py:2506
 msgid "Unable to locate package"
 msgstr ""
 
-#: src/apt_pac/commands.py:2377 src/apt_pac/commands.py:4518
-#: src/apt_pac/commands.py:4533 src/apt_pac/commands.py:4535
-#: src/apt_pac/commands.py:4541
+#: src/apt_pac/commands.py:2378 src/apt_pac/commands.py:3254
+#: src/apt_pac/commands.py:3325 src/apt_pac/commands.py:4781
+#: src/apt_pac/commands.py:4796 src/apt_pac/commands.py:4798
+#: src/apt_pac/commands.py:4804
 msgid "Simulation:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2388 src/apt_pac/commands.py:2434
-#: src/apt_pac/commands.py:2581 src/apt_pac/commands.py:2842
-#: src/apt_pac/commands.py:2857 src/apt_pac/commands.py:3755
-#: src/apt_pac/commands.py:3833
+#: src/apt_pac/commands.py:2389 src/apt_pac/commands.py:2435
+#: src/apt_pac/commands.py:2582 src/apt_pac/commands.py:2843
+#: src/apt_pac/commands.py:2858 src/apt_pac/commands.py:4003
+#: src/apt_pac/commands.py:4081
 msgid "Failed to execute pacman: "
 msgstr ""
 
-#: src/apt_pac/commands.py:2421
+#: src/apt_pac/commands.py:2422
 msgid "Installing official packages:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2444
+#: src/apt_pac/commands.py:2445
 msgid ""
 "\n"
 "Interrupted."
 msgstr ""
 
-#: src/apt_pac/commands.py:2448
+#: src/apt_pac/commands.py:2449
 msgid "AUR Installation failed: "
 msgstr ""
 
-#: src/apt_pac/commands.py:2473
+#: src/apt_pac/commands.py:2474
 msgid "pactree (pacman-contrib) not found; showing flat dependency list."
 msgstr ""
 
-#: src/apt_pac/commands.py:2493
+#: src/apt_pac/commands.py:2494
 msgid "Depends:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2498
+#: src/apt_pac/commands.py:2499
 msgid "Suggests:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2502
+#: src/apt_pac/commands.py:2503
 msgid "(no dependencies)"
 msgstr ""
 
-#: src/apt_pac/commands.py:2527
+#: src/apt_pac/commands.py:2528
 msgid ""
 "pactree (pacman-contrib) not found; showing flat reverse dependency list."
 msgstr ""
 
-#: src/apt_pac/commands.py:2551
+#: src/apt_pac/commands.py:2552
 msgid "Reverse Depends:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2555
+#: src/apt_pac/commands.py:2556
 msgid "Optional For:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2560
+#: src/apt_pac/commands.py:2561
 msgid "(no reverse dependencies)"
 msgstr ""
 
-#: src/apt_pac/commands.py:2563
+#: src/apt_pac/commands.py:2564
 msgid "Package not installed:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2588
+#: src/apt_pac/commands.py:2589
 msgid "Cleaning apt-pac cache"
 msgstr ""
 
-#: src/apt_pac/commands.py:2595 src/apt_pac/commands.py:3052
+#: src/apt_pac/commands.py:2596 src/apt_pac/commands.py:3053
 msgid "Removed"
 msgstr ""
 
-#: src/apt_pac/commands.py:2599
+#: src/apt_pac/commands.py:2600
 msgid "Failed to remove cache directory: "
 msgstr ""
 
-#: src/apt_pac/commands.py:2607
+#: src/apt_pac/commands.py:2608
 msgid "Simulation: cleaning up package cache (keeping latest 3 versions)..."
 msgstr ""
 
-#: src/apt_pac/commands.py:2611
+#: src/apt_pac/commands.py:2612
 msgid "Cleaning up package cache (keeping latest 3 versions)..."
 msgstr ""
 
-#: src/apt_pac/commands.py:2618
+#: src/apt_pac/commands.py:2619
 msgid "Simulation: would free"
 msgstr ""
 
-#: src/apt_pac/commands.py:2620
+#: src/apt_pac/commands.py:2621
 msgid "Cleaned up cache."
 msgstr ""
 
-#: src/apt_pac/commands.py:2620
+#: src/apt_pac/commands.py:2621
 msgid "Freed space:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2623
+#: src/apt_pac/commands.py:2624
 msgid "Failed to clean cache:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2639
+#: src/apt_pac/commands.py:2640
 msgid "Package files:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2650 src/apt_pac/commands.py:2654
+#: src/apt_pac/commands.py:2651 src/apt_pac/commands.py:2655
 msgid "Installed:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2654 src/apt_pac/commands.py:2704
+#: src/apt_pac/commands.py:2655 src/apt_pac/commands.py:2705
 msgid "none"
 msgstr ""
 
-#: src/apt_pac/commands.py:2664 src/apt_pac/commands.py:2704
+#: src/apt_pac/commands.py:2665 src/apt_pac/commands.py:2705
 msgid "Candidate:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2667 src/apt_pac/commands.py:2706
+#: src/apt_pac/commands.py:2668 src/apt_pac/commands.py:2707
 msgid "Version table:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2717
+#: src/apt_pac/commands.py:2718 src/apt_pac/commands.py:3178
 msgid "subcommand"
 msgstr ""
 
-#: src/apt_pac/commands.py:2717
+#: src/apt_pac/commands.py:2718
 msgid "package"
 msgstr ""
 
-#: src/apt_pac/commands.py:2719
+#: src/apt_pac/commands.py:2720 src/apt_pac/commands.py:3180
 msgid "Subcommands:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2725
+#: src/apt_pac/commands.py:2726
 msgid "Mark packages as automatically installed (pacman -D --asdeps)"
 msgstr ""
 
-#: src/apt_pac/commands.py:2729
+#: src/apt_pac/commands.py:2730
 msgid "Mark packages as manually installed (pacman -D --asexplicit)"
 msgstr ""
 
-#: src/apt_pac/commands.py:2733
+#: src/apt_pac/commands.py:2734
 msgid "List packages held via IgnorePkg in /etc/pacman.conf"
 msgstr ""
 
-#: src/apt_pac/commands.py:2737
+#: src/apt_pac/commands.py:2738
 msgid "Show how to hold packages using IgnorePkg in /etc/pacman.conf"
 msgstr ""
 
-#: src/apt_pac/commands.py:2741
+#: src/apt_pac/commands.py:2742
 msgid "Show how to remove packages from IgnorePkg in /etc/pacman.conf"
 msgstr ""
 
-#: src/apt_pac/commands.py:2746
+#: src/apt_pac/commands.py:2747
 msgid "Alias: 'apt-pac mark' is equivalent to 'apt-pac apt-mark'."
 msgstr ""
 
-#: src/apt_pac/commands.py:2769
+#: src/apt_pac/commands.py:2770
 msgid "No packages currently listed in IgnorePkg."
 msgstr ""
 
-#: src/apt_pac/commands.py:2776
+#: src/apt_pac/commands.py:2777
 msgid ""
 "Arch Linux uses IgnorePkg in /etc/pacman.conf instead of a hold flag; "
 "partial upgrades are unsupported."
 msgstr ""
 
-#: src/apt_pac/commands.py:2785
+#: src/apt_pac/commands.py:2786
 msgid ""
 "Arch Linux handles 'hold' via IgnorePkg in /etc/pacman.conf (pacman has no "
 "native hold flag)."
 msgstr ""
 
-#: src/apt_pac/commands.py:2792
+#: src/apt_pac/commands.py:2793
 msgid ""
 "under [options] in /etc/pacman.conf (or pass --ignore for a single upgrade)."
 msgstr ""
 
-#: src/apt_pac/commands.py:2795
+#: src/apt_pac/commands.py:2796
 msgid "Add"
 msgstr ""
 
-#: src/apt_pac/commands.py:2800
+#: src/apt_pac/commands.py:2801
 msgid "Edit /etc/pacman.conf and add packages to IgnorePkg under [options]."
 msgstr ""
 
-#: src/apt_pac/commands.py:2806
+#: src/apt_pac/commands.py:2807
 msgid ""
 "Partial upgrades are unsupported on Arch Linux; avoid ignoring core "
 "libraries."
 msgstr ""
 
-#: src/apt_pac/commands.py:2815
+#: src/apt_pac/commands.py:2816
 msgid ""
 "Arch Linux handles 'unhold' by removing packages from IgnorePkg in /etc/"
 "pacman.conf."
 msgstr ""
 
-#: src/apt_pac/commands.py:2821
+#: src/apt_pac/commands.py:2822
 msgid "from IgnorePkg under [options] in /etc/pacman.conf."
 msgstr ""
 
-#: src/apt_pac/commands.py:2823
+#: src/apt_pac/commands.py:2824
 msgid "Remove"
 msgstr ""
 
-#: src/apt_pac/commands.py:2827
+#: src/apt_pac/commands.py:2828
 msgid "Use 'apt-pac apt-mark showhold' to list currently ignored packages."
 msgstr ""
 
-#: src/apt_pac/commands.py:2831
+#: src/apt_pac/commands.py:2832
 msgid "Subcommand "
 msgstr ""
 
-#: src/apt_pac/commands.py:2831
+#: src/apt_pac/commands.py:2832
 msgid " not yet implemented."
 msgstr ""
 
-#: src/apt_pac/commands.py:2847
+#: src/apt_pac/commands.py:2848
 msgid "Database integrity:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2847 src/apt_pac/commands.py:2868
-#: src/apt_pac/commands.py:2891
+#: src/apt_pac/commands.py:2848 src/apt_pac/commands.py:2869
+#: src/apt_pac/commands.py:2892
 msgid "OK"
 msgstr ""
 
-#: src/apt_pac/commands.py:2850
+#: src/apt_pac/commands.py:2851
 msgid "Database errors"
 msgstr ""
 
-#: src/apt_pac/commands.py:2865
+#: src/apt_pac/commands.py:2866
 msgid "package warnings found"
 msgstr ""
 
-#: src/apt_pac/commands.py:2868
+#: src/apt_pac/commands.py:2869
 msgid "All packages:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2871
+#: src/apt_pac/commands.py:2872
 msgid "Library links check skipped."
 msgstr ""
 
-#: src/apt_pac/commands.py:2876
+#: src/apt_pac/commands.py:2877
 msgid "Checking library links (lddd) can take several minutes."
 msgstr ""
 
-#: src/apt_pac/commands.py:2878
+#: src/apt_pac/commands.py:2879
 msgid "Use --no-lddd to skip this check."
 msgstr ""
 
-#: src/apt_pac/commands.py:2879
+#: src/apt_pac/commands.py:2880
 msgid "Checking library links (lddd)..."
 msgstr ""
 
-#: src/apt_pac/commands.py:2887
+#: src/apt_pac/commands.py:2888
 msgid "Broken libraries detected"
 msgstr ""
 
-#: src/apt_pac/commands.py:2891
+#: src/apt_pac/commands.py:2892
 msgid "Library links:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2916
+#: src/apt_pac/commands.py:2917
 msgid "Packages matching search:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2920
+#: src/apt_pac/commands.py:2921
 msgid "No packages found matching"
 msgstr ""
 
-#: src/apt_pac/commands.py:2929
+#: src/apt_pac/commands.py:2930
 msgid "No packages found."
 msgstr ""
 
-#: src/apt_pac/commands.py:2932
+#: src/apt_pac/commands.py:2933
 msgid "All available packages:"
 msgstr ""
 
-#: src/apt_pac/commands.py:2944
+#: src/apt_pac/commands.py:2945
 msgid "pattern"
 msgstr ""
 
-#: src/apt_pac/commands.py:2952
+#: src/apt_pac/commands.py:2953
 msgid "Maximum number of entries to display (default: 20)"
 msgstr ""
 
-#: src/apt_pac/commands.py:2956
+#: src/apt_pac/commands.py:2957
 msgid "Show summary counts and most frequently changed packages"
 msgstr ""
 
-#: src/apt_pac/commands.py:2960
+#: src/apt_pac/commands.py:2961
 msgid "Show apt-pac command history log instead of pacman.log"
 msgstr ""
 
-#: src/apt_pac/commands.py:3002
+#: src/apt_pac/commands.py:3003
 msgid "Command logging is currently disabled ([logging] enabled = false)."
 msgstr ""
 
-#: src/apt_pac/commands.py:3015
+#: src/apt_pac/commands.py:3016
 msgid "No command history entries found."
 msgstr ""
 
-#: src/apt_pac/commands.py:3021
+#: src/apt_pac/commands.py:3022
 msgid "Command history:"
 msgstr ""
 
-#: src/apt_pac/commands.py:3038
+#: src/apt_pac/commands.py:3039
 msgid "No package history found."
 msgstr ""
 
-#: src/apt_pac/commands.py:3048
+#: src/apt_pac/commands.py:3049
 msgid "Change Analytics:"
 msgstr ""
 
-#: src/apt_pac/commands.py:3048
+#: src/apt_pac/commands.py:3049
 msgid "events"
 msgstr ""
 
-#: src/apt_pac/commands.py:3050
+#: src/apt_pac/commands.py:3051
 msgid "Installed"
 msgstr ""
 
-#: src/apt_pac/commands.py:3051
+#: src/apt_pac/commands.py:3052
 msgid "Upgraded"
 msgstr ""
 
-#: src/apt_pac/commands.py:3053
+#: src/apt_pac/commands.py:3054
 msgid "Downgraded"
 msgstr ""
 
-#: src/apt_pac/commands.py:3054
+#: src/apt_pac/commands.py:3055
 msgid "Reinstalled"
 msgstr ""
 
-#: src/apt_pac/commands.py:3060
+#: src/apt_pac/commands.py:3061
 msgid "Most changed packages:"
 msgstr ""
 
-#: src/apt_pac/commands.py:3069
+#: src/apt_pac/commands.py:3070
 msgid "Recent active dates:"
 msgstr ""
 
-#: src/apt_pac/commands.py:3086
+#: src/apt_pac/commands.py:3087
 msgid "Date"
 msgstr ""
 
-#: src/apt_pac/commands.py:3087
+#: src/apt_pac/commands.py:3088
 msgid "Action"
 msgstr ""
 
-#: src/apt_pac/commands.py:3088 src/apt_pac/commands.py:3736
-#: src/apt_pac/ui.py:302 src/apt_pac/ui.py:392 src/apt_pac/ui.py:687
+#: src/apt_pac/commands.py:3089 src/apt_pac/commands.py:3976
+#: src/apt_pac/commands.py:3980 src/apt_pac/commands.py:3984
+#: src/apt_pac/ui.py:302 src/apt_pac/ui.py:392 src/apt_pac/ui.py:688
 msgid "Package"
 msgstr ""
 
-#: src/apt_pac/commands.py:3089 src/apt_pac/ui.py:303 src/apt_pac/ui.py:393
-#: src/apt_pac/ui.py:688
+#: src/apt_pac/commands.py:3090 src/apt_pac/ui.py:303 src/apt_pac/ui.py:393
+#: src/apt_pac/ui.py:689
 msgid "Version"
 msgstr ""
 
-#: src/apt_pac/commands.py:3104
-msgid "Package Statistics:"
+#: src/apt_pac/commands.py:3110
+msgid "OpenSSH client ('ssh') is required for AUR voting and flagging."
 msgstr ""
 
 #: src/apt_pac/commands.py:3114
+msgid "Install it with: sudo pacman -S openssh"
+msgstr ""
+
+#: src/apt_pac/commands.py:3122
+#, python-brace-format
+msgid "Configured AUR SSH key not found: {path}"
+msgstr ""
+
+#: src/apt_pac/commands.py:3129
+msgid ""
+"Update [aur] ssh_key in config.toml or leave it empty to use ~/.ssh/config."
+msgstr ""
+
+#: src/apt_pac/commands.py:3139
+msgid ""
+"Add your SSH public key to https://aur.archlinux.org (My Account -> SSH "
+"Public Keys)."
+msgstr ""
+
+#: src/apt_pac/commands.py:3147
+msgid ""
+"Then set [aur] ssh_key in ~/.config/apt-pac/config.toml (or configure ~/.ssh/"
+"config)."
+msgstr ""
+
+#: src/apt_pac/commands.py:3163
+#, python-brace-format
+msgid ""
+"Package '{pkg}' is in the official repositories; AUR vote/flag actions only "
+"apply to AUR packages."
+msgstr ""
+
+#: src/apt_pac/commands.py:3169
+#, python-brace-format
+msgid "Package '{pkg}' was not found in the AUR."
+msgstr ""
+
+#: src/apt_pac/commands.py:3178
+msgid "args"
+msgstr ""
+
+#: src/apt_pac/commands.py:3186
+msgid "Vote for AUR package(s) via SSH"
+msgstr ""
+
+#: src/apt_pac/commands.py:3190
+msgid "Remove your vote from AUR package(s) via SSH"
+msgstr ""
+
+#: src/apt_pac/commands.py:3194
+msgid "Flag an AUR package out-of-date via SSH (-m/--comment)"
+msgstr ""
+
+#: src/apt_pac/commands.py:3198
+msgid "Remove the out-of-date flag from AUR package(s) via SSH"
+msgstr ""
+
+#: src/apt_pac/commands.py:3202
+msgid "Search only in the AUR (mirror of 'search --aur')"
+msgstr ""
+
+#: src/apt_pac/commands.py:3206
+msgid "Show AUR package details only (mirror of 'show --aur')"
+msgstr ""
+
+#: src/apt_pac/commands.py:3210
+msgid "AUR update note (mirror of 'update --aur')"
+msgstr ""
+
+#: src/apt_pac/commands.py:3214
+msgid "Upgrade only AUR packages (mirror of 'upgrade --aur')"
+msgstr ""
+
+#: src/apt_pac/commands.py:3221
+msgid ""
+"AUR voting and flagging use SSH (aur@aur.archlinux.org). Configure [aur] "
+"ssh_key in config.toml or use ~/.ssh/config."
+msgstr ""
+
+#: src/apt_pac/commands.py:3236
+#, python-brace-format
+msgid "No package specified for 'aur {action}'."
+msgstr ""
+
+#: src/apt_pac/commands.py:3259
+#, python-brace-format
+msgid "Voted for '{pkg}'."
+msgstr ""
+
+#: src/apt_pac/commands.py:3260
+#, python-brace-format
+msgid "Removed vote from '{pkg}'."
+msgstr ""
+
+#: src/apt_pac/commands.py:3261
+#, python-brace-format
+msgid "Unflagged '{pkg}'."
+msgstr ""
+
+#: src/apt_pac/commands.py:3288
+msgid "No package specified for 'aur flag'."
+msgstr ""
+
+#: src/apt_pac/commands.py:3291 src/apt_pac/commands.py:3309
+msgid "Usage: apt-pac aur flag <package> <comment>"
+msgstr ""
+
+#: src/apt_pac/commands.py:3306
+msgid "A reason comment is required to flag an AUR package out-of-date."
+msgstr ""
+
+#: src/apt_pac/commands.py:3329
+#, python-brace-format
+msgid "Flagged '{pkg}' out-of-date."
+msgstr ""
+
+#: src/apt_pac/commands.py:3334
+#, python-brace-format
+msgid "Unknown aur subcommand: {sub}"
+msgstr ""
+
+#: src/apt_pac/commands.py:3340
+msgid "Package Statistics:"
+msgstr ""
+
+#: src/apt_pac/commands.py:3350
 msgid "Total packages"
 msgstr ""
 
-#: src/apt_pac/commands.py:3115
+#: src/apt_pac/commands.py:3351
 msgid "Installed packages"
 msgstr ""
 
-#: src/apt_pac/commands.py:3116
+#: src/apt_pac/commands.py:3352
 msgid "Explicitly installed"
 msgstr ""
 
-#: src/apt_pac/commands.py:3117
+#: src/apt_pac/commands.py:3353
 msgid "Installed as deps"
 msgstr ""
 
-#: src/apt_pac/commands.py:3118
+#: src/apt_pac/commands.py:3354
 msgid "Orphaned packages"
 msgstr ""
 
-#: src/apt_pac/commands.py:3119
+#: src/apt_pac/commands.py:3355
 msgid "Upgradable packages"
 msgstr ""
 
-#: src/apt_pac/commands.py:3145
+#: src/apt_pac/commands.py:3381
 msgid "Cached package files"
 msgstr ""
 
-#: src/apt_pac/commands.py:3153
+#: src/apt_pac/commands.py:3389
 msgid "Fetching Arch Linux news..."
 msgstr ""
 
-#: src/apt_pac/commands.py:3160
+#: src/apt_pac/commands.py:3396
 msgid "Failed to fetch news:"
 msgstr ""
 
-#: src/apt_pac/commands.py:3170
+#: src/apt_pac/commands.py:3406
 msgid "Failed to parse news feed:"
 msgstr ""
 
-#: src/apt_pac/commands.py:3175 src/apt_pac/commands.py:3203
+#: src/apt_pac/commands.py:3411 src/apt_pac/commands.py:3439
 msgid "No news found."
 msgstr ""
 
-#: src/apt_pac/commands.py:3181
+#: src/apt_pac/commands.py:3417
 msgid "Latest Arch Linux News"
 msgstr ""
 
-#: src/apt_pac/commands.py:3207
+#: src/apt_pac/commands.py:3443
 msgid "No Title"
 msgstr ""
 
-#: src/apt_pac/commands.py:3270
+#: src/apt_pac/commands.py:3506
 msgid "Note: No pager defined, printing to stdout"
 msgstr ""
 
-#: src/apt_pac/commands.py:3280
+#: src/apt_pac/commands.py:3516
 msgid "No packages specified for source download"
 msgstr ""
 
-#: src/apt_pac/commands.py:3282
+#: src/apt_pac/commands.py:3518
 msgid "Usage: apt source <package>"
 msgstr ""
 
-#: src/apt_pac/commands.py:3294
+#: src/apt_pac/commands.py:3530
 msgid "Usage: apt build-dep <package>"
 msgstr ""
 
-#: src/apt_pac/commands.py:3304
+#: src/apt_pac/commands.py:3540
 msgid "Adding repositories in Arch Linux differs from Debian/Ubuntu."
 msgstr ""
 
-#: src/apt_pac/commands.py:3308
+#: src/apt_pac/commands.py:3544
 msgid "You need to edit /etc/pacman.conf and add a [section]."
 msgstr ""
 
-#: src/apt_pac/commands.py:3310
+#: src/apt_pac/commands.py:3546
 msgid "Example"
 msgstr ""
 
-#: src/apt_pac/commands.py:3313
+#: src/apt_pac/commands.py:3549
 msgid "Example (Generic)"
 msgstr ""
 
-#: src/apt_pac/commands.py:3318
+#: src/apt_pac/commands.py:3554
 msgid "You may need to import GPG keys first using apt-key (pacman-key)."
 msgstr ""
 
-#: src/apt_pac/commands.py:3326
+#: src/apt_pac/commands.py:3562
 msgid "How to add a repository"
 msgstr ""
 
-#: src/apt_pac/commands.py:3332
+#: src/apt_pac/commands.py:3568
 msgid "Do you want to edit /etc/pacman.conf now?"
 msgstr ""
 
-#: src/apt_pac/commands.py:3339 src/apt_pac/commands.py:3607
-#: src/apt_pac/commands.py:4554
+#: src/apt_pac/commands.py:3575 src/apt_pac/commands.py:3843
+#: src/apt_pac/commands.py:4817
 msgid "Running:"
 msgstr ""
 
-#: src/apt_pac/commands.py:3345 src/apt_pac/commands.py:3613
+#: src/apt_pac/commands.py:3581 src/apt_pac/commands.py:3849
 msgid "Failed to launch editor: "
 msgstr ""
 
-#: src/apt_pac/commands.py:3401
+#: src/apt_pac/commands.py:3637
 msgid "No .pacnew/.pacsave/.pacorig files found."
 msgstr ""
 
-#: src/apt_pac/commands.py:3483
+#: src/apt_pac/commands.py:3719
 msgid "Configuration files for"
 msgstr ""
 
-#: src/apt_pac/commands.py:3489
+#: src/apt_pac/commands.py:3725
 msgid "Use your favorite editor to edit them."
 msgstr ""
 
-#: src/apt_pac/commands.py:3492
+#: src/apt_pac/commands.py:3728
 msgid "Program"
 msgstr ""
 
-#: src/apt_pac/commands.py:3492
+#: src/apt_pac/commands.py:3728
 msgid "is not installed"
 msgstr ""
 
-#: src/apt_pac/commands.py:3496
+#: src/apt_pac/commands.py:3732
 msgid "No configuration file found for"
 msgstr ""
 
-#: src/apt_pac/commands.py:3505
+#: src/apt_pac/commands.py:3741
 msgid "Examples:"
 msgstr ""
 
-#: src/apt_pac/commands.py:3506
+#: src/apt_pac/commands.py:3742
 msgid "Import GPG key"
 msgstr ""
 
-#: src/apt_pac/commands.py:3507
+#: src/apt_pac/commands.py:3743
 msgid "List all keys"
 msgstr ""
 
-#: src/apt_pac/commands.py:3508
+#: src/apt_pac/commands.py:3744
 msgid "Remove key"
 msgstr ""
 
-#: src/apt_pac/commands.py:3510
+#: src/apt_pac/commands.py:3746
 msgid "This is a wrapper for pacman-key"
 msgstr ""
 
-#: src/apt_pac/commands.py:3517
+#: src/apt_pac/commands.py:3753
 msgid "No keyfile specified"
 msgstr ""
 
-#: src/apt_pac/commands.py:3524
+#: src/apt_pac/commands.py:3760
 msgid "No key ID specified"
 msgstr ""
 
-#: src/apt_pac/commands.py:3531
+#: src/apt_pac/commands.py:3767
 msgid "Unknown apt-key command: "
 msgstr ""
 
-#: src/apt_pac/commands.py:3545
+#: src/apt_pac/commands.py:3781
 msgid "Error running"
 msgstr ""
 
-#: src/apt_pac/commands.py:3552 src/apt_pac/commands.py:3560
+#: src/apt_pac/commands.py:3788 src/apt_pac/commands.py:3796
 msgid "Failed to execute pacman-key: "
 msgstr ""
 
-#: src/apt_pac/commands.py:3570
+#: src/apt_pac/commands.py:3806
 msgid "Usage: apt-cache showsrc <package>"
 msgstr ""
 
-#: src/apt_pac/commands.py:3580
+#: src/apt_pac/commands.py:3816
 msgid "Usage: apt help <package>"
 msgstr ""
 
-#: src/apt_pac/commands.py:3585
+#: src/apt_pac/commands.py:3821
 msgid "E: man is not installed"
 msgstr ""
 
-#: src/apt_pac/commands.py:3586
+#: src/apt_pac/commands.py:3822
 msgid "Install man-db or man-pages to use this feature"
 msgstr ""
 
-#: src/apt_pac/commands.py:3593
+#: src/apt_pac/commands.py:3829
 msgid "Failed to launch man: "
 msgstr ""
 
-#: src/apt_pac/commands.py:3598
+#: src/apt_pac/commands.py:3834
 msgid "No manual entry for"
 msgstr ""
 
-#: src/apt_pac/commands.py:3600
+#: src/apt_pac/commands.py:3836
 msgid "Try:"
 msgstr ""
 
-#: src/apt_pac/commands.py:3632
+#: src/apt_pac/commands.py:3868
 msgid "You must give at least one search pattern"
 msgstr ""
 
-#: src/apt_pac/commands.py:3673
+#: src/apt_pac/commands.py:3909
 msgid "Search error:"
 msgstr ""
 
-#: src/apt_pac/commands.py:3679
+#: src/apt_pac/commands.py:3915
 msgid "Searching AUR..."
 msgstr ""
 
-#: src/apt_pac/commands.py:3699 src/apt_pac/commands.py:4094
+#: src/apt_pac/commands.py:3935 src/apt_pac/commands.py:4342
 msgid "Did you mean:"
 msgstr ""
 
-#: src/apt_pac/commands.py:3722
+#: src/apt_pac/commands.py:3961
 msgid "Checking AUR..."
 msgstr ""
 
-#: src/apt_pac/commands.py:3736
+#: src/apt_pac/commands.py:3976
+msgid "not found in"
+msgstr ""
+
+#: src/apt_pac/commands.py:3980
 msgid "not found in repositories, local database, or"
 msgstr ""
 
-#: src/apt_pac/commands.py:3785 src/apt_pac/ui.py:118
+#: src/apt_pac/commands.py:3984
+msgid "not found in official repositories."
+msgstr ""
+
+#: src/apt_pac/commands.py:4033 src/apt_pac/ui.py:118
 msgid "Reading package lists"
 msgstr ""
 
-#: src/apt_pac/commands.py:3791
+#: src/apt_pac/commands.py:4039
 msgid "'update --aur' simply checks official DBs as"
 msgstr ""
 
-#: src/apt_pac/commands.py:3793
+#: src/apt_pac/commands.py:4041
 msgid "has no central DB to sync."
 msgstr ""
 
-#: src/apt_pac/commands.py:3819
+#: src/apt_pac/commands.py:4067
 msgid "Ignoring selective flags for"
 msgstr ""
 
-#: src/apt_pac/commands.py:3819
+#: src/apt_pac/commands.py:4067
 msgid "performing full system upgrade."
 msgstr ""
 
-#: src/apt_pac/commands.py:3864 src/apt_pac/commands.py:4003
+#: src/apt_pac/commands.py:4112 src/apt_pac/commands.py:4251
 #, python-brace-format
 msgid "AUR Upgrade failed: {error}"
 msgstr ""
 
-#: src/apt_pac/commands.py:3890
+#: src/apt_pac/commands.py:4138
 msgid "Resolving"
 msgstr ""
 
-#: src/apt_pac/commands.py:3890
+#: src/apt_pac/commands.py:4138
 msgid "dependencies..."
 msgstr ""
 
-#: src/apt_pac/commands.py:3931
+#: src/apt_pac/commands.py:4179
 msgid "All"
 msgstr ""
 
-#: src/apt_pac/commands.py:3931
+#: src/apt_pac/commands.py:4179
 msgid "packages are up to date."
 msgstr ""
 
-#: src/apt_pac/commands.py:3934
+#: src/apt_pac/commands.py:4182
 msgid "Failed to check"
 msgstr ""
 
-#: src/apt_pac/commands.py:3934
+#: src/apt_pac/commands.py:4182
 msgid "updates:"
 msgstr ""
 
-#: src/apt_pac/commands.py:3981
+#: src/apt_pac/commands.py:4229
 msgid "Upgrade failed"
 msgstr ""
 
-#: src/apt_pac/commands.py:3985
+#: src/apt_pac/commands.py:4233
 msgid "Skipping official packages upgrade (--aur provided)"
 msgstr ""
 
-#: src/apt_pac/commands.py:4008 src/apt_pac/commands.py:4322
+#: src/apt_pac/commands.py:4256 src/apt_pac/commands.py:4582
 msgid "Skipping"
 msgstr ""
 
-#: src/apt_pac/commands.py:4008
+#: src/apt_pac/commands.py:4256
 msgid "updates (--official provided)"
 msgstr ""
 
-#: src/apt_pac/commands.py:4013
+#: src/apt_pac/commands.py:4261
 msgid "Updating package file list (pacman -Fy)..."
 msgstr ""
 
-#: src/apt_pac/commands.py:4061
+#: src/apt_pac/commands.py:4309
 msgid "Failed to execute command: "
 msgstr ""
 
-#: src/apt_pac/commands.py:4091 src/apt_pac/commands.py:4098
+#: src/apt_pac/commands.py:4339 src/apt_pac/commands.py:4346
 msgid "Invalid operation "
 msgstr ""
 
-#: src/apt_pac/commands.py:4193
+#: src/apt_pac/commands.py:4453
 msgid "Arch Linux does not use APT-style pinning (-t / --target-release)."
 msgstr ""
 
-#: src/apt_pac/commands.py:4201
+#: src/apt_pac/commands.py:4461
 msgid ""
 "Repository priority is controlled by the order of [repo] sections in /etc/"
 "pacman.conf."
 msgstr ""
 
-#: src/apt_pac/commands.py:4210
+#: src/apt_pac/commands.py:4470
 #, python-brace-format
 msgid ""
 "To install from a specific repository, use 'repo/package' syntax (e.g. apt-"
 "pac install {repo}/<pkg>)."
 msgstr ""
 
-#: src/apt_pac/commands.py:4223
+#: src/apt_pac/commands.py:4483
 msgid "Config dir:"
 msgstr ""
 
-#: src/apt_pac/commands.py:4224
+#: src/apt_pac/commands.py:4484
 msgid "Cache dir:"
 msgstr ""
 
-#: src/apt_pac/commands.py:4226
+#: src/apt_pac/commands.py:4486
 #, python-brace-format
 msgid "Verbosity: {verbosity}, Quiet: {quiet}, Auto-confirm: {auto_confirm}"
 msgstr ""
 
-#: src/apt_pac/commands.py:4243
+#: src/apt_pac/commands.py:4503
 msgid "Simulation mode enabled."
 msgstr ""
 
-#: src/apt_pac/commands.py:4262
+#: src/apt_pac/commands.py:4522
 #, python-brace-format
 msgid "You have {count} pending system upgrades."
 msgstr ""
 
-#: src/apt_pac/commands.py:4267
+#: src/apt_pac/commands.py:4527
 msgid ""
 "Performing partial upgrades is [bold]unsupported[/bold] on Arch Linux and "
 "may break your system."
 msgstr ""
 
-#: src/apt_pac/commands.py:4271
+#: src/apt_pac/commands.py:4531
 msgid "It is recommended to run"
 msgstr ""
 
-#: src/apt_pac/commands.py:4271
+#: src/apt_pac/commands.py:4531
 msgid "first."
 msgstr ""
 
-#: src/apt_pac/commands.py:4276
+#: src/apt_pac/commands.py:4536
 msgid "Proceed with partial operation?"
 msgstr ""
 
-#: src/apt_pac/commands.py:4287
+#: src/apt_pac/commands.py:4547
 msgid "Correcting dependencies..."
 msgstr ""
 
-#: src/apt_pac/commands.py:4291
+#: src/apt_pac/commands.py:4551
 msgid "Attempting to resolve broken dependencies via system upgrade..."
 msgstr ""
 
-#: src/apt_pac/commands.py:4298
+#: src/apt_pac/commands.py:4558
 msgid "Run as root to attempt automatic fixes"
 msgstr ""
 
-#: src/apt_pac/commands.py:4307
+#: src/apt_pac/commands.py:4567
 msgid "Pacman doesn't install optional dependencies by default"
 msgstr ""
 
-#: src/apt_pac/commands.py:4322
+#: src/apt_pac/commands.py:4582
 msgid "not installed"
 msgstr ""
 
-#: src/apt_pac/commands.py:4343
+#: src/apt_pac/commands.py:4603
 msgid "...\"Have you mooed today?\"..."
 msgstr ""
 
-#: src/apt_pac/commands.py:4354
+#: src/apt_pac/commands.py:4614
 msgid "...Waka waka!..."
 msgstr ""
 
-#: src/apt_pac/commands.py:4378 src/apt_pac/commands.py:4385
+#: src/apt_pac/commands.py:4638 src/apt_pac/commands.py:4645
 msgid ""
 "Could not open lock file /var/lib/pacman/db.lck - open (13: Permission "
 "denied)"
 msgstr ""
 
-#: src/apt_pac/commands.py:4381
+#: src/apt_pac/commands.py:4641
 msgid "Unable to lock directory /var/lib/pacman/"
 msgstr ""
 
-#: src/apt_pac/commands.py:4388
+#: src/apt_pac/commands.py:4648
 msgid ""
 "Unable to lock the administration directory (/var/lib/pacman/), are you root?"
 msgstr ""
 
-#: src/apt_pac/commands.py:4464
+#: src/apt_pac/commands.py:4727
 msgid "pactree (pacman-contrib) is required for dotty."
 msgstr ""
 
-#: src/apt_pac/commands.py:4495
+#: src/apt_pac/commands.py:4758
 msgid "No orphaned packages to remove."
 msgstr ""
 
-#: src/apt_pac/config.py:262
+#: src/apt_pac/config.py:276
 msgid "Cannot create cache directory - system appears to be read-only"
 msgstr ""
 
-#: src/apt_pac/config.py:263
+#: src/apt_pac/config.py:277
 msgid "features will not be available"
 msgstr ""
 
@@ -1944,19 +2087,19 @@ msgid "No description"
 msgstr ""
 
 #: src/apt_pac/ui.py:304 src/apt_pac/ui.py:406 src/apt_pac/ui.py:613
-#: src/apt_pac/ui.py:690
+#: src/apt_pac/ui.py:691
 msgid "Description"
 msgstr ""
 
-#: src/apt_pac/ui.py:305 src/apt_pac/ui.py:408 src/apt_pac/ui.py:693
+#: src/apt_pac/ui.py:305 src/apt_pac/ui.py:408 src/apt_pac/ui.py:694
 msgid "Architecture"
 msgstr ""
 
-#: src/apt_pac/ui.py:306 src/apt_pac/ui.py:397 src/apt_pac/ui.py:691
+#: src/apt_pac/ui.py:306 src/apt_pac/ui.py:397 src/apt_pac/ui.py:692
 msgid "Homepage"
 msgstr ""
 
-#: src/apt_pac/ui.py:307 src/apt_pac/ui.py:405 src/apt_pac/ui.py:692
+#: src/apt_pac/ui.py:307 src/apt_pac/ui.py:405 src/apt_pac/ui.py:693
 msgid "License"
 msgstr ""
 
@@ -1968,7 +2111,7 @@ msgstr ""
 msgid "Provides"
 msgstr ""
 
-#: src/apt_pac/ui.py:310 src/apt_pac/ui.py:425 src/apt_pac/ui.py:694
+#: src/apt_pac/ui.py:310 src/apt_pac/ui.py:425 src/apt_pac/ui.py:695
 msgid "Depends"
 msgstr ""
 
@@ -2028,7 +2171,7 @@ msgstr ""
 msgid "Orphan (unmaintained)"
 msgstr ""
 
-#: src/apt_pac/ui.py:429 src/apt_pac/ui.py:695
+#: src/apt_pac/ui.py:429 src/apt_pac/ui.py:696
 msgid "Build-Depends"
 msgstr ""
 
@@ -2167,84 +2310,88 @@ msgid "view pacman package history and change analytics"
 msgstr ""
 
 #: src/apt_pac/ui.py:642
-msgid "generate dependency graph in GraphViz format"
+msgid "AUR actions (vote, unvote, flag, unflag) and AUR-only mirrors"
 msgstr ""
 
 #: src/apt_pac/ui.py:643
-msgid "show available versions of a package"
+msgid "generate dependency graph in GraphViz format"
 msgstr ""
 
 #: src/apt_pac/ui.py:644
-msgid "display pacman configuration"
+msgid "show available versions of a package"
 msgstr ""
 
 #: src/apt_pac/ui.py:645
-msgid "review and diff .pacnew/.pacsave configuration files"
+msgid "display pacman configuration"
 msgstr ""
 
 #: src/apt_pac/ui.py:646
-msgid "manage GPG keys for package verification"
+msgid "review and diff .pacnew/.pacsave configuration files"
 msgstr ""
 
 #: src/apt_pac/ui.py:647
-msgid "show how to add repositories"
+msgid "manage GPG keys for package verification"
 msgstr ""
 
 #: src/apt_pac/ui.py:648
-msgid "download packages without installing (pacman -Sw)"
+msgid "show how to add repositories"
 msgstr ""
 
 #: src/apt_pac/ui.py:649
-msgid "download package source (uses pkgctl)"
+msgid "download packages without installing (pacman -Sw)"
 msgstr ""
 
 #: src/apt_pac/ui.py:650
-msgid "show source package information"
+msgid "download package source (uses pkgctl)"
 msgstr ""
 
 #: src/apt_pac/ui.py:651
-msgid "install build dependencies for a package"
+msgid "show source package information"
 msgstr ""
 
 #: src/apt_pac/ui.py:652
-msgid "edit the pacman.conf information file"
+msgid "install build dependencies for a package"
 msgstr ""
 
 #: src/apt_pac/ui.py:653
-msgid "remove all cached package files (pacman -Scc)"
+msgid "edit the pacman.conf information file"
 msgstr ""
 
 #: src/apt_pac/ui.py:654
-msgid "erase old downloaded archives (keeps last 3)"
+msgid "remove all cached package files (pacman -Scc)"
 msgstr ""
 
 #: src/apt_pac/ui.py:655
-msgid "search for packages containing a file"
+msgid "erase old downloaded archives (keeps last 3)"
 msgstr ""
 
 #: src/apt_pac/ui.py:656
-msgid "read the latest Arch Linux news"
+msgid "search for packages containing a file"
 msgstr ""
 
 #: src/apt_pac/ui.py:657
+msgid "read the latest Arch Linux news"
+msgstr ""
+
+#: src/apt_pac/ui.py:658
 msgid "show package manual page"
 msgstr ""
 
-#: src/apt_pac/ui.py:664
+#: src/apt_pac/ui.py:665
 msgid "Most used commands:"
 msgstr ""
 
-#: src/apt_pac/ui.py:669
+#: src/apt_pac/ui.py:670
 msgid ""
 "AUR search terms must contain at least two characters. If the RPC reports "
 "too many results, refine the search term."
 msgstr ""
 
-#: src/apt_pac/ui.py:676
+#: src/apt_pac/ui.py:677
 msgid "This APT has Super Pacman Powers."
 msgstr ""
 
-#: src/apt_pac/ui.py:713
+#: src/apt_pac/ui.py:714
 msgid "Source Directory"
 msgstr ""
 

@@ -8,7 +8,7 @@ _apt_pac_completion() {
 
     commands="update upgrade dist-upgrade full-upgrade install reinstall remove purge autoremove \
               search show list depends rdepends policy madison source build-dep showsrc \
-              check clean autoclean stats history log edit-sources config file-search changelog scripts \
+              check clean autoclean stats history log aur edit-sources config file-search changelog scripts \
               apt-mark mark pkgnames dotty apt-key key add-repository download help news moo pacman config-diff pacdiff"
 
     opts="-h --help -v --version -y --yes --assume-yes -q --quiet --verbose -s --simulate --dry-run \
@@ -43,6 +43,10 @@ _apt_pac_completion() {
             ;;
         history|log)
             COMPREPLY=( $(compgen -W "-n --limit --stats --analytics --commands" -- ${cur}) )
+            return 0
+            ;;
+        aur)
+            COMPREPLY=( $(compgen -W "vote unvote flag unflag search show update upgrade" -- ${cur}) )
             return 0
             ;;
         search)
