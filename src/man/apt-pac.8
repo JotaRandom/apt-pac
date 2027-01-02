@@ -1,4 +1,4 @@
-.TH apt-pac 8 "December 2025" "apt-pac 2026.01.01" "System Administration"
+.TH apt-pac 8 "January 2027" "apt-pac" "System Administration"
 .SH NAME
 apt-pac \- APT-style wrapper for pacman package manager
 .SH SYNOPSIS
@@ -279,7 +279,33 @@ Show source package information
 .br
 Parses the PKGBUILD of a package to display build metadata such as build dependencies (makedepends), architecture, license, and description. Downloads the source if not already cached.
 
+.SS AUR Management
+.TP
+.B aur \fI<subcommand>\fR \fI[args...]\fR
+(SSH interface at aur@aur.archlinux.org, or AUR-only mirrors)
+.br
+Manage AUR package actions and run AUR-only mirrors of standard commands:
+.br
+\fBvote\fR \fIPACKAGE\fR... \(em vote for AUR package(s) via SSH.
+.br
+\fBunvote\fR \fIPACKAGE\fR... \(em remove your vote from AUR package(s) via SSH.
+.br
+\fBflag\fR \fIPACKAGE\fR \fICOMMENT\fR (or \fB-m\fR/\fB--comment\fR) \(em flag a package out-of-date via SSH.
+.br
+\fBunflag\fR \fIPACKAGE\fR... \(em remove the out-of-date flag via SSH.
+.br
+\fBsearch\fR, \fBshow\fR, \fBupdate\fR, \fBupgrade\fR \(em mirror aliases equivalent to passing \fB--aur\fR to those commands.
+.br
+Configure \fI[aur]\fR (\fIssh_key\fR, \fIssh_host\fR, \fIssh_user\fR) in \fIconfig.toml\fR or use \fI~/.ssh/config\fR with your SSH public key uploaded to https://aur.archlinux.org.
+
 .SS System Maintenance
+.TP
+.B history\fR, \fBlog \fI[options]\fR \fI[PATTERN]\fR...
+(/var/log/pacman.log and apt-pac history.log)
+.br
+Display recent package changes from \fI/var/log/pacman.log\fR, change analytics, or the \fBapt-pac\fR command log.
+.br
+Options: \fB-n\fR/\fB--limit=<N>\fR (default 20), \fB--stats\fR/\fB--analytics\fR (counts per action, most changed packages, and recent active dates), \fB--commands\fR (inspect \fBapt-pac\fR command history log), and \fB-h\fR/\fB--help\fR (quick help).
 .TP
 .B check
 (pacman -Dk and -Qk)
@@ -415,6 +441,15 @@ Update/Upgrade only packages from official repositories.
 .B \-\-aur, \-\-aur\-only
 Update/Upgrade only packages from the AUR.
 .TP
+.B \-\-devel, \-\-vcs
+Force upstream revision checks for AUR VCS packages (\fI-git\fR, \fI-svn\fR, \fI-hg\fR, \fI-bzr\fR, \fI-darcs\fR).
+.TP
+.B \-\-no\-devel, \-\-no\-vcs
+Skip upstream revision checks for AUR VCS packages.
+.TP
+.B \-\-aur\-by=\fIFIELD\fR
+Select the AUR RPC search field (e.g. \fIname\fR, \fIname-desc\fR, \fIkeywords\fR, \fIgroups\fR, \fIcomaintainers\fR, \fIdepends\fR, \fIprovides\fR, \fIconflicts\fR, \fIreplaces\fR, or maintainer/submitter fields).
+.TP
 .B \-t, \-\-target\-release, \-\-default\-release \fIREPO\fR
 APT compatibility flag. Prints a short note explaining that Arch Linux does not use numeric pinning; repository priority follows the order of [repo] sections in \fI/etc/pacman.conf\fR, and individual packages can be selected with \fIrepo/package\fR.
 .TP
@@ -426,30 +461,6 @@ Display help message and exit.
 
 .SH FILES
 .TP
-.B aur \fI<subcommand>\fR \fI[args...]\fR
-(SSH interface at aur@aur.archlinux.org, or AUR-only mirrors)
-.br
-Manage AUR package actions and run AUR-only mirrors of standard commands:
-.br
-\fBvote\fR \fIPACKAGE\fR... \(em vote for AUR package(s) via SSH.
-.br
-\fBunvote\fR \fIPACKAGE\fR... \(em remove your vote from AUR package(s) via SSH.
-.br
-\fBflag\fR \fIPACKAGE\fR \fICOMMENT\fR (or \fB-m\fR/\fB--comment\fR) \(em flag a package out-of-date via SSH.
-.br
-\fBunflag\fR \fIPACKAGE\fR... \(em remove the out-of-date flag via SSH.
-.br
-\fBsearch\fR, \fBshow\fR, \fBupdate\fR, \fBupgrade\fR \(em mirror aliases equivalent to passing \fB--aur\fR to those commands.
-.br
-Configure \fI[aur]\fR (\fIssh_key\fR, \fIssh_host\fR, \fIssh_user\fR) in \fIconfig.toml\fR or use \fI~/.ssh/config\fR with your SSH public key uploaded to https://aur.archlinux.org.
-.TP
-.B history\fR, \fBlog \fI[options]\fR \fI[PATTERN]\fR...
-(/var/log/pacman.log and apt-pac history.log)
-.br
-Display recent package changes from \fI/var/log/pacman.log\fR, change analytics, or the \fBapt-pac\fR command log.
-.br
-Options: \fB-n\fR/\fB--limit=<N>\fR (default 20), \fB--stats\fR/\fB--analytics\fR (counts per action, most changed packages, and recent active dates), \fB--commands\fR (inspect \fBapt-pac\fR command history log), and \fB-h\fR/\fB--help\fR (quick help).
-.TP
 .I /etc/apt-pac/config.toml
 Global configuration file for apt-pac. Installed with the package and contains system-wide defaults.
 .TP
@@ -458,6 +469,12 @@ User-specific configuration file. Auto-created on first run with default values.
 .TP
 .I ~/.cache/apt-pac/sources/abs/
 Cache directory for downloaded source packages from official repositories.
+.TP
+.I ~/.cache/apt-pac/sources/aur/
+Cache directory for cloned AUR package repositories.
+.TP
+.I ~/.cache/apt-pac/pkgbuild_cache.json
+Stat-fingerprinted cache of parsed \fI.SRCINFO\fR/\fIPKGBUILD\fR metadata and \fImakedepends\fR.
 .TP
 .I /var/log/apt-pac/history.log
 System-wide command history log created when running as root (falls back to \fI~/.local/state/apt-pac/history.log\fR for regular users). Can be customized or disabled via \fI[logging]\fR (\fIenabled = false\fR) in \fIconfig.toml\fR.
@@ -606,7 +623,12 @@ Display a cool Pacman animation.
 .BR pacman (8),
 .BR makepkg (8),
 .BR makepkg.conf (5),
+.BR repo-add (8),
+.BR repo-remove (8),
+.BR snapper (8),
+.BR timeshift (1),
 .BR ccache (1),
+.BR sccache (1),
 .BR pkgctl (1),
 .BR PKGBUILD (5)
 

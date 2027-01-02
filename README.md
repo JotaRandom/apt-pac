@@ -163,6 +163,7 @@ ssh_user = "aur"
 - **Usage Wiki**: [docs/USAGE.md](docs/USAGE.md) (installed at `/usr/share/doc/apt-pac/USAGE.md`)
 - **Manual page**: `man 8 apt-pac` ([src/man/apt-pac.8](src/man/apt-pac.8))
 - **Plain-text guide**: `/usr/share/doc/arch-wiki/text/apt-pac-usage.txt` ([docs/apt-pac-usage.txt](docs/apt-pac-usage.txt)), compatible with `arch-wiki-lite` under a non-conflicting filename
+- **Project docs**: [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md)
 
 ## License
 

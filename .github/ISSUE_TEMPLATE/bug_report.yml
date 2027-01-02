@@ -11,8 +11,8 @@ body:
     id: version
     attributes:
       label: apt-pac version
-      description: Output of `apt-pac --version`
-      placeholder: 2026.01.17
+      description: Output of `apt-pac --version full`
+      placeholder: 2026.01.28
     validations:
       required: true
   - type: dropdown
@@ -21,6 +21,7 @@ body:
       label: Distribution
       options:
         - Arch Linux
+        - CachyOS
         - Manjaro
         - EndeavourOS
         - Other
@@ -31,7 +32,7 @@ body:
     attributes:
       label: What happened?
       description: Also tell us, what did you expect to happen?
-      placeholder: I typed 'apt install code' and it deleted my home folder...
+      placeholder: I ran 'apt-pac install ...' and expected ...
     validations:
       required: true
   - type: textarea

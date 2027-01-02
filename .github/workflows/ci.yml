@@ -22,11 +22,15 @@ jobs:
 
     - name: Install Build Dependencies
       run: |
-        pacman -S --noconfirm --needed git base-devel python pyalpm python-rich python-pytest python-pytest-cov python-pytest-mock
+        pacman -S --noconfirm --needed git base-devel gettext python pyalpm python-rich python-pytest python-pytest-cov python-pytest-mock
 
     - name: Checkout Code
       uses: actions/checkout@v7
 
+    - name: Check PKGBUILD Syntax
+      run: |
+        bash -n PKGBUILD-STABLE PKGBUILD-GIT
+
     - name: Run Tests
       run: |
-        PYTHONPATH=src python tests/run_tests.py
+        TERM=xterm-256color PYTHONPATH=src python tests/run_tests.py

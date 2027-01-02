@@ -1,14 +1,18 @@
 # Set default behavior to automatically normalize line endings.
 * text=auto
 
-# Force bash scripts and PKGBUILDs to have LF line endings.
+# Force bash scripts, completions, docs, and PKGBUILDs to have LF line endings.
 *.sh text eol=lf
 PKGBUILD* text eol=lf
+*.bash text eol=lf
+*.fish text eol=lf
+_apt-pac text eol=lf
+*.8 text eol=lf
+*.txt text eol=lf
 
 # Python files
-*.py text indentation=space indent_size=4
+*.py text eol=lf
 
 # Translation files
 *.po text eol=lf
 *.pot text eol=lf
-

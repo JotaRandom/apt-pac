@@ -11,6 +11,10 @@ end_of_line = lf
 [*.sh]
 indent_size = 2
 
+[PKGBUILD*]
+indent_size = 2
+end_of_line = lf
+
 [*.md]
 trim_trailing_whitespace = false
 
@@ -23,3 +27,13 @@ quote_type = double
 indent_style = space
 indent_size = 2
 
+[*.{po,pot}]
+charset = utf-8
+end_of_line = lf
+
+[*.8]
+end_of_line = lf
+
+[*.txt]
+charset = utf-8
+end_of_line = lf

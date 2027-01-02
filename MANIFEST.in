@@ -2,7 +2,12 @@ include LICENSE
 include README.md
 include CHANGELOG.md
 include CONTRIBUTING.md
+include SECURITY.md
+include CODE_OF_CONDUCT.md
 include config.toml
+recursive-include docs *
 recursive-include locales *.mo *.po *.pot
 recursive-include src/apt_pac *.py
+recursive-include src/man *
+recursive-include src/completions *
 global-exclude *.py[cod] __pycache__ *.so

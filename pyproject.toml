@@ -16,6 +16,7 @@ dependencies = [
 dev = [
     "black",
     "isort",
+    "ruff",
     "pre-commit",
     "types-setuptools",
     "pytest>=8.0.0",
