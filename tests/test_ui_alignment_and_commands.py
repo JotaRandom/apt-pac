@@ -210,6 +210,95 @@ class TestUiAlignmentAndCommands(unittest.TestCase):
         self.assertTrue(aur_lines[0].startswith("paru/aur 2.0.4-1 (Votes: 99)"))
         self.assertTrue(aur_lines[1].startswith("  Feature packed"))
 
+    def test_aur_search_info_optional_for_and_help_polish(self):
+        buf_s, con_s = _con(width=100)
+        with (
+            patch("apt_pac.ui.console", con_s),
+            patch("apt_pac.ui.is_linux_console", return_value=False),
+        ):
+            ui.format_aur_search_results(
+                [
+                    {
+                        "Name": "yay",
+                        "Version": "12.4.2-1",
+                        "Description": "",
+                        "NumVotes": 42,
+                        "OutOfDate": 1700000000,
+                    }
+                ],
+                installed_pkgs={"yay"},
+            )
+        out_s = buf_s.getvalue().splitlines()
+        self.assertIn("yay/aur 12.4.2-1 (Votes: 42)", out_s[0])
+        self.assertIn("[installed]", out_s[0])
+        self.assertIn("[Out of Date]", out_s[0])
+        self.assertEqual(out_s[1].strip(), "No description")
+
+        buf_i, con_i = _con(width=100)
+        with patch("apt_pac.ui.console", con_i):
+            ui.format_aur_info(
+                [
+                    {
+                        "Name": "demo-aur",
+                        "Version": "1.2.3-1",
+                        "Maintainer": None,
+                        "License": ["MIT", "Apache-2.0"],
+                        "Description": "Demo AUR package",
+                        "Provides": ["demo"],
+                        "Conflicts": ["demo-git"],
+                        "Replaces": ["demo-old"],
+                        "OptDepends": ["foo: extra feature", "bar: another feature"],
+                        "OutOfDate": 1700000000,
+                        "LastModified": 1700086400,
+                        "NumVotes": 10,
+                        "Popularity": 1.23456,
+                    }
+                ]
+            )
+        out_i = buf_i.getvalue()
+        lines_i = [ln for ln in out_i.splitlines() if ln.strip()]
+        colon_cols = {ln.index(" : ") for ln in lines_i if " : " in ln}
+        self.assertEqual(len(colon_cols), 1)
+        self.assertIn("Orphan (unmaintained)", out_i)
+        self.assertIn("MIT, Apache-2.0", out_i)
+        self.assertIn("demo-git", out_i)
+        self.assertIn("demo-old", out_i)
+        self.assertIn("foo: extra feature", out_i)
+        self.assertIn("bar: another feature", out_i)
+        self.assertIn("Out-of-Date", out_i)
+        self.assertIn("Last-Modified", out_i)
+        self.assertIn("2023-11-14", out_i)
+        self.assertIn("2023-11-15", out_i)
+        self.assertIn("1.23", out_i)
+        self.assertNotIn("1.23456", out_i)
+
+        buf_show, con_show = _con(width=100)
+        with patch("apt_pac.ui.console", con_show):
+            ui.format_show(
+                "Name            : readline\n"
+                "Optional For    : bash\n"
+                "                  python\n"
+            )
+        self.assertIn("Optional-For", buf_show.getvalue())
+
+        buf_h = io.StringIO()
+        con_h = Console(
+            file=buf_h,
+            width=100,
+            theme=ui.custom_theme,
+            force_terminal=False,
+            no_color=True,
+            color_system=None,
+            highlight=False,
+        )
+        with patch("apt_pac.ui.console", con_h):
+            ui.show_help()
+        help_lines = buf_h.getvalue().splitlines()
+        note_idx = next(
+            i for i, ln in enumerate(help_lines) if "AUR search terms" in ln
+        )
+        self.assertEqual(help_lines[note_idx - 1].strip(), "")
+
     def test_list_modes_escaping_glob_and_quiet(self):
         orphan = SimpleNamespace(
             name="orphpkg", version="1.0-1", arch="any", reason=1,

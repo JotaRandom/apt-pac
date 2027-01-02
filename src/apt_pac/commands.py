@@ -668,7 +668,7 @@ def check_safeguards(apt_cmd, extra_args, is_simulation=False, auto_confirm=Fals
 
                 if count >= threshold:
                     console.print(
-                        f"\n[yellow]{_('W:')}[/yellow] {_('You are about to remove')} [bold]{count}[/bold] {_('packages')} (Threshold: {threshold}).",
+                        f"\n[bold yellow]{_('W:')}[/bold yellow] {_('You are about to remove')} [bold]{count}[/bold] {_('packages')} ({_('Threshold')}: {threshold}).",
                         highlight=False,
                     )
                     if not auto_confirm and not _confirm_yes(
@@ -2546,7 +2546,7 @@ def _cmd_check(extra_args) -> None:
         console.print(f"{_('Database integrity:')} [green]{_('OK')}[/green]")
     else:
         console.print(
-            f"[error]{_('E')}:[/error] {_('Database errors')}:\n{escape(result_db.stdout)}"
+            f"[bold red]{_('E:')}[/bold red] {_('Database errors')}:\n{escape(result_db.stdout)}"
         )
 
     try:
@@ -2560,7 +2560,9 @@ def _cmd_check(extra_args) -> None:
         line for line in result_deps.stdout.splitlines() if "warning" in line.lower()
     ]
     if dep_issues:
-        console.print(f"\n{_('W:')} {len(dep_issues)} {_('package warnings found')}")
+        console.print(
+            f"\n[bold yellow]{_('W:')}[/bold yellow] {len(dep_issues)} {_('package warnings found')}"
+        )
     else:
         console.print(f"{_('All packages:')} [green]{_('OK')}[/green]")
 
@@ -2580,7 +2582,9 @@ def _cmd_check(extra_args) -> None:
                 )
                 if result_lddd.returncode == 0:
                     if result_lddd.stdout.strip():
-                        console.print(f"\n{_('W:')} {_('Broken libraries detected')}")
+                        console.print(
+                            f"\n[bold yellow]{_('W:')}[/bold yellow] {_('Broken libraries detected')}"
+                        )
                     else:
                         console.print(
                             f"{_('Library links:')} [green]{_('OK')}[/green]"
@@ -3119,14 +3123,25 @@ def _cmd_search_show(apt_cmd, extra_args, only_official, only_aur, aur_by=None) 
             )
             return
 
+        installed_pkgs_cache: set[str] | None = None
+
+        def _get_installed_names() -> set[str]:
+            nonlocal installed_pkgs_cache
+            if installed_pkgs_cache is None:
+                try:
+                    installed_pkgs_cache = {
+                        pkg.name for pkg in alpm_helper.get_installed_packages()
+                    }
+                except Exception:
+                    installed_pkgs_cache = set()
+            return installed_pkgs_cache
+
         if scope in ["both", "official"]:
             query = queries[0] if len(queries) == 1 else " ".join(queries)
             try:
                 results = alpm_helper.search_packages(query)
                 if results:
-                    installed_pkgs = {
-                        pkg.name for pkg in alpm_helper.get_installed_packages()
-                    }
+                    installed_pkgs = _get_installed_names()
                     if show_output in ["apt-pac", "apt"]:
                         pacman_style_output = []
                         for pkg in results:
@@ -3159,7 +3174,9 @@ def _cmd_search_show(apt_cmd, extra_args, only_official, only_aur, aur_by=None) 
                     else aur.search_aur(query)
                 )
             if matches:
-                format_aur_search_results(matches)
+                format_aur_search_results(
+                    matches, installed_pkgs=_get_installed_names()
+                )
             elif aur._last_rpc_error:
                 print_error(
                     f"[bold red]{_('E:')}[/bold red] "

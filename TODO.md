@@ -4,7 +4,7 @@
 
 - [x] **Internationalization (i18n)**:
     - Complete gettext implementation with `_()` wrappers across all modules.
-    - Automated `.pot` template generation via `scripts/compile-translations.sh`.
+    - Automated `.pot` template generation via `scripts/update-translations.sh`.
     - 100% string coverage including help texts, errors, and status messages.
 
 - [x] **Output Standardization**:
@@ -85,10 +85,10 @@
 
 ### Package Management
 - [ ] **Downgrade Support**: `apt install package=version` syntax
-- [x] **Hold/Unhold Packages**: `apt-mark` command with `-D --asdeps` / `--asexplicit`
+- [ ] **Hold/Unhold Packages**: `apt-mark` currently supports `auto`/`manual` (`-D --asdeps`/`--asexplicit`); `hold`/`unhold` via `IgnorePkg` still pending
 - [ ] **Package Pinning**: Per-repository priorities
 - [ ] **Emergency Rollback**: System snapshot integration
-- [ ] **Orphan Detection**: `apt autoremove` removes orphaned dependencies (implemented)
+- [x] **Orphan Detection**: `apt autoremove` removes orphaned dependencies
 
 ### Output & UI
 - [x] **Progress Bars**: Simulated download progress
@@ -104,6 +104,6 @@
 
 ## Documentation & Refactoring
 - [x] **Man Pages**: Comprehensive documentation for all commands
-- [x] **Completion Scripts**: Bash/Zsh auto-completion
+- [x] **Completion Scripts**: Bash/Zsh/Fish auto-completion
 - [ ] **Test Coverage**: Integration tests and mock AUR server
 - [ ] **Usage Wiki**: Examples and common workflows

@@ -163,10 +163,10 @@ def search_aur(query: str, by: str | None = None) -> list[dict]:
     _last_rpc_error = None
     try:
         if len(query.strip()) < 2:
-            _last_rpc_error = "AUR search terms must be at least two characters."
+            _last_rpc_error = _("AUR search terms must be at least two characters.")
             return []
         if by is not None and by not in AUR_SEARCH_FIELDS:
-            _last_rpc_error = f"Invalid AUR search field: {by}"
+            _last_rpc_error = _("Invalid AUR search field: {field}").format(field=by)
             return []
 
         safe_query = urllib.parse.quote(query.strip(), safe="")
@@ -191,7 +191,7 @@ def search_aur(query: str, by: str | None = None) -> list[dict]:
 
             if data.get("type") == "search" and "results" in data:
                 if data.get("resultcount", 0) >= AUR_MAX_SEARCH_RESULTS:
-                    _last_rpc_error = (
+                    _last_rpc_error = _(
                         "AUR search returned too many results; refine your search."
                     )
                     return []
@@ -199,7 +199,7 @@ def search_aur(query: str, by: str | None = None) -> list[dict]:
                 _set_cached(cache_key, results)
                 return results
             if data.get("type") == "error":
-                _last_rpc_error = data.get("error") or "AUR RPC search error"
+                _last_rpc_error = data.get("error") or _("AUR RPC search error")
 
     except Exception:
         return []
@@ -296,7 +296,7 @@ def get_aur_info(package_names: list[str]) -> list[dict]:
                     results.extend(data["results"])
                 elif data.get("type") == "error":
                     had_error = True
-                    _last_rpc_error = data.get("error") or "AUR RPC info error"
+                    _last_rpc_error = data.get("error") or _("AUR RPC info error")
 
         except Exception:
             had_error = True

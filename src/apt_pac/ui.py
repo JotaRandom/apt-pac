@@ -1,4 +1,5 @@
 import contextlib
+from datetime import UTC, datetime
 import os
 import re
 import shutil
@@ -209,19 +210,27 @@ def format_search_results(output):
         console.print()
 
 
-def format_aur_search_results(results):
+def format_aur_search_results(results, installed_pkgs: set[str] | None = None):
     if not results:
         return
 
+    installed = installed_pkgs or set()
     for pkg in results:
-        name = escape(str(pkg.get("Name", "unknown")))
+        raw_name = str(pkg.get("Name", "unknown"))
+        name = escape(raw_name)
         ver = escape(str(pkg.get("Version", "unknown")))
-        desc = str(pkg.get("Description", "") or "No description")
+        desc = str(pkg.get("Description", "") or _("No description"))
         votes = pkg.get("NumVotes", 0)
+
+        badges = ""
+        if raw_name in installed:
+            badges += f" [green]\\[{_('installed')}][/green]"
+        if pkg.get("OutOfDate"):
+            badges += f" [bold red]\\[{_('Out of Date')}][/bold red]"
 
         apt_style_header = (
             f"[bold green]{name}[/bold green]/[bold magenta]aur[/bold magenta] "
-            f"[bold]{ver}[/bold] [desc](Votes: {votes})[/desc]"
+            f"[bold]{ver}[/bold] [desc]({_('Votes')}: {votes})[/desc]{badges}"
         )
 
         console.print(apt_style_header, highlight=False, overflow="fold")
@@ -300,6 +309,7 @@ def format_show(output):
         "Provides": _("Provides"),
         "Depends On": _("Depends"),
         "Optional Deps": _("Suggests"),
+        "Optional For": _("Optional-For"),
         "Required By": _("Reverse-Depends"),
         "Conflicts With": _("Conflicts"),
         "Replaces": _("Replaces"),
@@ -359,6 +369,15 @@ def format_show(output):
         _print_kv_fields(block_fields)
 
 
+def _format_unix_date(ts) -> str | None:
+    if not ts:
+        return None
+    try:
+        return datetime.fromtimestamp(int(ts), UTC).strftime("%Y-%m-%d")
+    except (TypeError, ValueError, OSError, OverflowError):
+        return str(ts)
+
+
 def format_aur_info(packages):
     if not packages:
         return
@@ -374,8 +393,16 @@ def format_aur_info(packages):
         add_field(_("Version"), pkg.get("Version"))
         add_field(_("Priority"), "optional")
         add_field(_("Section"), "aur")
-        add_field(_("Maintainer"), pkg.get("Maintainer"))
+        add_field(_("Maintainer"), pkg.get("Maintainer") or _("Orphan (unmaintained)"))
         add_field(_("Homepage"), pkg.get("URL"))
+        licenses = pkg.get("License")
+        if licenses:
+            lic_str = (
+                ", ".join(str(x) for x in licenses if x)
+                if isinstance(licenses, list)
+                else str(licenses)
+            )
+            add_field(_("License"), lic_str)
         add_field(_("Description"), pkg.get("Description"))
         add_field(
             _("Architecture"),
@@ -383,6 +410,15 @@ def format_aur_info(packages):
             if pkg.get("Architectures")
             else "any",
         )
+
+        for key, label in (
+            ("Provides", _("Provides")),
+            ("Conflicts", _("Conflicts")),
+            ("Replaces", _("Replaces")),
+        ):
+            vals = pkg.get(key)
+            if vals:
+                add_field(label, ", ".join(str(v) for v in vals))
 
         depends = pkg.get("Depends", [])
         if depends:
@@ -392,8 +428,21 @@ def format_aur_info(packages):
         if makedeps:
             add_field(_("Build-Depends"), ", ".join(makedeps))
 
+        optdeps = pkg.get("OptDepends", [])
+        if optdeps:
+            add_field(_("Suggests"), optdeps)
+
+        out_of_date = _format_unix_date(pkg.get("OutOfDate"))
+        if out_of_date:
+            add_field(_("Out-of-Date"), out_of_date)
+
+        last_modified = _format_unix_date(pkg.get("LastModified"))
+        if last_modified:
+            add_field(_("Last-Modified"), last_modified)
+
         add_field(_("Vote-Count"), str(pkg.get("NumVotes", 0)))
-        add_field(_("Popularity"), str(pkg.get("Popularity", 0)))
+        pop = pkg.get("Popularity", 0)
+        add_field(_("Popularity"), f"{pop:.2f}" if isinstance(pop, float) else str(pop))
 
         _print_kv_fields(fields)
         if idx < len(packages) - 1:
@@ -612,6 +661,7 @@ def show_help():
     console.print(text)
     console.print(f"[bold]{_('Most used commands:')}[/bold]")
     console.print(Padding(table, (0, 0, 0, 2)))
+    console.print()
     console.print(
         _(
             "AUR search terms must contain at least two characters. "
