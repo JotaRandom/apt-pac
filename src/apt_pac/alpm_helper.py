@@ -301,6 +301,80 @@ def get_cache_dirs() -> list[Path]:
     return [Path(p) for p in handle.cachedirs]
 
 
+_PKG_CACHE_EXTS = (
+    ".pkg.tar.zst",
+    ".pkg.tar.xz",
+    ".pkg.tar.gz",
+    ".pkg.tar.bz2",
+    ".pkg.tar",
+    ".pkg.tar.lzo",
+    ".pkg.tar.lz4",
+)
+
+
+def parse_pkg_filename(filename: str) -> tuple[str, str, str] | None:
+    """Parse a pacman package archive filename into (name, version, arch)."""
+    for ext in _PKG_CACHE_EXTS:
+        if filename.endswith(ext):
+            base = filename[: -len(ext)]
+            parts = base.split("-")
+            if len(parts) >= 4:
+                arch = parts[-1]
+                pkgrel = parts[-2]
+                pkgver = parts[-3]
+                name = "-".join(parts[:-3])
+                if name and pkgver and pkgrel and arch:
+                    return name, f"{pkgver}-{pkgrel}", arch
+    return None
+
+
+def list_cached_packages(
+    pkgname: str, cache_dirs: list[Path] | None = None
+) -> list[tuple[str, Path]]:
+    """Return cached (version, path) entries for pkgname sorted newest-first."""
+    from functools import cmp_to_key
+
+    dirs = cache_dirs if cache_dirs is not None else get_cache_dirs()
+    matches: list[tuple[str, Path]] = []
+    for cache_dir in dirs:
+        if not cache_dir.exists():
+            continue
+        try:
+            entries = list(cache_dir.iterdir())
+        except OSError:
+            continue
+        for child in entries:
+            if not child.is_file():
+                continue
+            parsed = parse_pkg_filename(child.name)
+            if parsed is not None and parsed[0] == pkgname:
+                matches.append((parsed[1], child))
+
+    matches.sort(
+        key=cmp_to_key(lambda a, b: pyalpm.vercmp(a[0], b[0])),
+        reverse=True,
+    )
+    return matches
+
+
+def find_cached_package(
+    pkgname: str, version: str, cache_dirs: list[Path] | None = None
+) -> tuple[str, Path] | None:
+    """Find a cached package matching exact version (or pkgver when no pkgrel given)."""
+    target = version.strip()
+    if not pkgname or not target:
+        return None
+    candidates = list_cached_packages(pkgname, cache_dirs=cache_dirs)
+    for ver, path in candidates:
+        if ver == target:
+            return ver, path
+    if "-" not in target:
+        for ver, path in candidates:
+            if ver.rsplit("-", 1)[0] == target:
+                return ver, path
+    return None
+
+
 def clean_cache(keep: int = 3, dry_run: bool = False, verbose: bool = True) -> int:
     """
     Remove old package versions from cache, keeping the latest 'keep' versions.
@@ -326,47 +400,6 @@ def clean_cache(keep: int = 3, dry_run: bool = False, verbose: bool = True) -> i
     # Better approach: Use a regex that captures the known suffix structure.
     # .pkg.tar.zst | .pkg.tar.xz | .pkg.tar.gz | .pkg.tar
 
-    # But names can also have hyphens.
-    # Helper to parse filename
-    def parse_pkg_filename(filename):
-        # Remove extension
-        for ext in [
-            ".pkg.tar.zst",
-            ".pkg.tar.xz",
-            ".pkg.tar.gz",
-            ".pkg.tar.bz2",
-            ".pkg.tar",
-            ".pkg.tar.lzo",
-            ".pkg.tar.lz4",
-        ]:
-            if filename.endswith(ext):
-                base = filename[: -len(ext)]
-                # Now base is name-version-release-arch
-                # arch is last, release is 2nd last...
-                parts = base.split("-")
-                if len(parts) >= 4:
-                    arch = parts[-1]
-                    # We need to reconstruct name and version.
-                    # As version can have hyphens? Generally pkgver()-release
-                    # Arch packages format: name-version-release-arch
-                    # but version itself can be like 1.2.3-1 (if release is included in version? no release is separate)
-                    # wait, verify standard:
-                    # pkgname-pkgver-pkgrel-arch.pkg.tar.zst
-                    # pkgver can contain hyphens? No, pkgver cannot contain hyphens.
-                    # pkgrel cannot contain hyphens.
-                    # So:
-                    # parts[-1] = arch
-                    # parts[-2] = pkgrel
-                    # parts[-3] = pkgver (no hyphens allowed in Arch pkgver)
-                    # parts[:-3] = name (can contain hyphens)
-
-                    pkgrel = parts[-2]
-                    pkgver = parts[-3]
-                    name = "-".join(parts[:-3])
-                    full_version = f"{pkgver}-{pkgrel}"
-                    return name, full_version, arch
-        return None, None, None
-
     # Group files by (name, arch)
     # We treat different architectures as distinct sets of packages to version
     package_files = {}  # (name, arch) -> list of (version, filepath, size)
@@ -379,8 +412,9 @@ def clean_cache(keep: int = 3, dry_run: bool = False, verbose: bool = True) -> i
             if not child.is_file():
                 continue
 
-            name, version, arch = parse_pkg_filename(child.name)
-            if name and version and arch:
+            parsed = parse_pkg_filename(child.name)
+            if parsed is not None:
+                name, version, arch = parsed
                 key = (name, arch)
                 if key not in package_files:
                     package_files[key] = []

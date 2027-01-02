@@ -70,6 +70,8 @@ Installs the specified packages. It supports hybrid installation from Official R
 - If a package is in the AUR, it is cloned, built, and installed via \fBmakepkg -si\fR (resolving dependencies automatically).
 .br
 - If a local file path (.pkg.tar.zst) is provided, it installs using \fBpacman -U\fR.
+.br
+- If \fIPACKAGE\fR=\fIVERSION\fR is provided, apt-pac looks for that version in pacman's local cache (\fI/var/cache/pacman/pkg/\fR) and installs or downgrades it via \fBpacman -U\fR (since Arch Linux is a rolling release, older versions are not kept in repositories). If the version is missing from cache, available cached versions are listed.
 .TP
 .B reinstall \fIPACKAGES\fR...
 (pacman -S)
@@ -99,12 +101,12 @@ Remove orphaned packages that are no longer required
 .br
 Identifies and removes packages that were installed as dependencies but are no longer required by any installed package (pacman -Rns $(pacman -Qdtq)). This helps keep the system clean of unused libraries and tools.
 .TP
-.B apt\-mark \fI[auto|manual]\fR \fIPACKAGE\fR...
-(pacman -D --asdeps or --asexplicit)
+.B apt\-mark \fI[auto|manual|showhold|hold|unhold]\fR \fIPACKAGE\fR...
+(pacman -D --asdeps/--asexplicit, or IgnorePkg)
 .br
-Mark packages as automatically or manually installed.
+Mark packages as automatically/manually installed, or inspect IgnorePkg holds.
 .br
-Modifies the installation reason for the specified packages. 'auto' marks a package as installed as a dependency (pacman -D --asdeps), making it eligible for autoremoval if no other package needs it. 'manual' marks it as explicitly installed (pacman -D --asexplicit), preventing it from being automatically removed.
+Modifies the installation reason for the specified packages. 'auto' marks a package as installed as a dependency (pacman -D --asdeps), making it eligible for autoremoval if no other package needs it. 'manual' marks it as explicitly installed (pacman -D --asexplicit), preventing it from being automatically removed. 'showhold' reads IgnorePkg from /etc/pacman.conf (read-only, no root required) and lists ignored packages with a short note explaining Arch's IgnorePkg behavior. Because pacman has no native hold flag, 'hold' and 'unhold' display concise guidance on managing IgnorePkg and warn that partial upgrades are unsupported.
 .TP
 .B download \fIPACKAGE\fR...
 (pacman -Sw)
@@ -464,6 +466,24 @@ Confirmation prompts for destructive operations
 .IP \(bu 2
 XDG Base Directory compliance for configuration
 
+.SH COMPILER CACHE HINTS
+When building AUR packages whose \fImakedepends\fR include C/C++ toolchains
+(\fIgcc\fR, \fIclang\fR, \fIcmake\fR, \fImeson\fR, \fIninja\fR, \fImake\fR, etc.)
+or Rust toolchains (\fIcargo\fR, \fIrust\fR, \fIrustup\fR), \fBapt-pac\fR checks
+whether \fBccache\fR or \fBsccache\fR is installed and enabled:
+.IP \(bu 2
+\fBccache (C/C++):\fR Install \fBccache\fR and replace \fI!ccache\fR with
+\fIccache\fR in \fBBUILDENV\fR inside \fI/etc/makepkg.conf\fR (or
+\fI~/.makepkg.conf\fR).
+.IP \(bu 2
+\fBsccache (Rust):\fR Install \fBsccache\fR and set
+\fIRUSTC_WRAPPER=/usr/bin/sccache\fR in \fImakepkg.conf\fR or configure
+\fIrustc-wrapper = "/usr/bin/sccache"\fR under \fI[build]\fR in
+\fI~/.cargo/config.toml\fR.
+.PP
+To disable these suggestions, set \fIcompiler_cache_hints = false\fR under
+\fI[performance]\fR in \fI~/.config/apt-pac/config.toml\fR.
+
 .SH ENVIRONMENT
 .TP
 .B XDG_CONFIG_HOME
@@ -503,6 +523,8 @@ Display a cool Pacman animation.
 .SH SEE ALSO
 .BR pacman (8),
 .BR makepkg (8),
+.BR makepkg.conf (5),
+.BR ccache (1),
 .BR pkgctl (1),
 .BR PKGBUILD (5)
 

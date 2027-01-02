@@ -35,7 +35,7 @@ _apt_pac() {
         'file-search:Search for file in packages'
         'changelog:View package changelog'
         'scripts:View package scripts'
-        'apt-mark:Mark packages as auto/manual'
+        'apt-mark:Mark packages as auto/manual or show IgnorePkg holds'
         'pkgnames:List package names'
         'dotty:Generate dependency graph'
         'apt-key:Manage GPG keys'
@@ -85,7 +85,7 @@ _apt_pac() {
                     _arguments '*:packages:_pacman_completions_installed_packages'
                     ;;
                 apt-mark)
-                    _arguments '1:mark:(auto manual)' '*:packages:_pacman_completions_installed_packages'
+                    _arguments '1:mark:(auto manual showhold hold unhold)' '*:packages:_pacman_completions_installed_packages'
                     ;;
                 apt-key|key)
                     _arguments '1:action:(add list del delete remove adv)'

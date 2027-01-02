@@ -84,8 +84,8 @@
 - [ ] **Out-of-date Flagging**: Integration with AUR's flag system
 
 ### Package Management
-- [ ] **Downgrade Support**: `apt install package=version` syntax
-- [ ] **Hold/Unhold Packages**: `apt-mark` currently supports `auto`/`manual` (`-D --asdeps`/`--asexplicit`); `hold`/`unhold` via `IgnorePkg` still pending
+- [x] **Downgrade Support**: `apt install package=version` syntax (cache-only for Arch rolling-release safety, with downgrade warnings and cached version listing)
+- [x] **Hold/Unhold Packages**: `apt-mark` supports `auto`/`manual` (`-D --asdeps`/`--asexplicit`), read-only `showhold` via `IgnorePkg`, and Arch `IgnorePkg` guidance for `hold`/`unhold` (pacman has no native hold flag)
 - [ ] **Package Pinning**: Per-repository priorities
 - [ ] **Emergency Rollback**: System snapshot integration
 - [x] **Orphan Detection**: `apt autoremove` removes orphaned dependencies
@@ -100,7 +100,7 @@
 - [ ] **Parallel AUR Builds**: Build independent packages concurrently
 - [ ] **PKGBUILD Cache**: Avoid re-parsing on subsequent operations
 - [ ] **Delta Downloads**: Incremental updates for large packages
-- [ ] **ccache/sccache Hints**: Suggest compiler cache for frequent rebuilds
+- [x] **ccache/sccache Hints**: Suggest compiler cache for frequent C/C++ and Rust AUR rebuilds (inspects `makepkg.conf` / `RUSTC_WRAPPER`, configurable via `compiler_cache_hints`)
 
 ## Documentation & Refactoring
 - [x] **Man Pages**: Comprehensive documentation for all commands

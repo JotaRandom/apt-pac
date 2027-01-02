@@ -1,3 +1,4 @@
+import fnmatch
 import json
 import os
 import re
@@ -632,6 +633,23 @@ def check_updates(verbose=False, check_vcs: bool | None = None) -> list[dict]:
     if not installed_aur:
         return []
 
+    try:
+        from . import alpm_helper
+
+        raw_ignored = alpm_helper.get_pacman_conf("IgnorePkg")
+        ignore_pkgs = [tok for line in raw_ignored for tok in line.split()]
+    except Exception:
+        ignore_pkgs = []
+
+    if ignore_pkgs:
+        installed_aur = [
+            name
+            for name in installed_aur
+            if not any(fnmatch.fnmatchcase(name, pat) for pat in ignore_pkgs)
+        ]
+        if not installed_aur:
+            return []
+
     if verbose:
         ui.console.print(
             f"[dim]{_('Checking')} {len(installed_aur)} {_('foreign packages for updates...')}[/dim]"
@@ -1217,6 +1235,8 @@ class AurInstaller:
         final_batch_names = []
         final_vcs_entries: list[tuple[str, Path, dict]] = []
 
+        emit_compiler_cache_hints(build_queue)
+
         queue_deps = {}
         for i, pkg in enumerate(build_queue):
             pname = pkg["Name"]
@@ -1486,6 +1506,221 @@ class AurInstaller:
             return True
         except (subprocess.CalledProcessError, OSError):
             return False
+
+
+_CC_MAKEDEPS = {
+    "gcc",
+    "clang",
+    "cmake",
+    "meson",
+    "ninja",
+    "make",
+    "automake",
+    "autoconf",
+    "base-devel",
+    "llvm",
+    "scons",
+}
+_RUST_MAKEDEPS = {
+    "cargo",
+    "rust",
+    "rustup",
+    "cargo-nightly",
+    "rust-nightly",
+}
+
+
+def detect_compiler_cache_needs(
+    build_queue: Sequence[dict],
+) -> set[Literal["ccache", "sccache"]]:
+    """Return compiler caches ('ccache', 'sccache') useful for building build_queue."""
+    needs: set[Literal["ccache", "sccache"]] = set()
+    for pkg in build_queue:
+        name = str(pkg.get("Name", ""))
+        if name.endswith("-bin"):
+            continue
+        makedeps = {
+            parse_dep_spec(d)[0]
+            for d in (pkg.get("MakeDepends", []) or ())
+            if str(d).strip()
+        }
+        if makedeps & _RUST_MAKEDEPS:
+            needs.add("sccache")
+        if makedeps & _CC_MAKEDEPS:
+            needs.add("ccache")
+    return needs
+
+
+def _resolve_build_user_home() -> Path:
+    if hasattr(os, "getuid") and os.getuid() == 0:
+        real_user = _get_real_build_user()
+        if real_user:
+            import pwd
+
+            try:
+                return Path(pwd.getpwnam(real_user).pw_dir)
+            except KeyError:
+                pass
+    return Path.home()
+
+
+def _get_makepkg_conf_paths(home_dir: Path | None = None) -> list[Path]:
+    home = home_dir if home_dir is not None else _resolve_build_user_home()
+    xdg_config = os.environ.get("XDG_CONFIG_HOME")
+    xdg_makepkg = (
+        Path(xdg_config) / "pacman" / "makepkg.conf"
+        if xdg_config and home_dir is None
+        else home / ".config" / "pacman" / "makepkg.conf"
+    )
+    return [Path("/etc/makepkg.conf"), xdg_makepkg, home / ".makepkg.conf"]
+
+
+def _strip_shell_comments(text: str) -> str:
+    return "\n".join(line.split("#", 1)[0] for line in text.splitlines())
+
+
+def is_ccache_enabled_in_makepkg(conf_paths: Sequence[Path] | None = None) -> bool:
+    """Return True if BUILDENV enables 'ccache' across makepkg.conf hierarchy."""
+    paths = list(conf_paths) if conf_paths is not None else _get_makepkg_conf_paths()
+    enabled = False
+    for path in paths:
+        if not path.is_file():
+            continue
+        try:
+            text = _strip_shell_comments(
+                path.read_text(encoding="utf-8", errors="replace")
+            )
+        except OSError:
+            continue
+        for match in re.finditer(
+            r"^\s*BUILDENV\s*=\s*\(([^)]*)\)", text, re.MULTILINE | re.DOTALL
+        ):
+            for raw_tok in match.group(1).split():
+                tok = raw_tok.strip("'\"")
+                if tok == "ccache":
+                    enabled = True
+                elif tok == "!ccache":
+                    enabled = False
+    return enabled
+
+
+def is_sccache_enabled(
+    conf_paths: Sequence[Path] | None = None,
+    cargo_config_path: Path | None = None,
+) -> bool:
+    """Return True if sccache is configured via env, makepkg.conf, or Cargo config."""
+    if "sccache" in os.environ.get("RUSTC_WRAPPER", ""):
+        return True
+
+    paths = list(conf_paths) if conf_paths is not None else _get_makepkg_conf_paths()
+    wrapper_val = ""
+    for path in paths:
+        if not path.is_file():
+            continue
+        try:
+            text = _strip_shell_comments(
+                path.read_text(encoding="utf-8", errors="replace")
+            )
+        except OSError:
+            continue
+        for match in re.finditer(
+            r"^\s*(?:export\s+)?RUSTC_WRAPPER\s*=\s*['\"]?([^'\"\n]+)",
+            text,
+            re.MULTILINE,
+        ):
+            wrapper_val = match.group(1).strip()
+    if "sccache" in wrapper_val:
+        return True
+
+    cargo_candidates: list[Path]
+    if cargo_config_path is not None:
+        cargo_candidates = [cargo_config_path]
+    else:
+        home = _resolve_build_user_home()
+        cargo_candidates = [
+            home / ".cargo" / "config.toml",
+            home / ".cargo" / "config",
+        ]
+
+    for cpath in cargo_candidates:
+        if not cpath.is_file():
+            continue
+        try:
+            import tomllib
+
+            data = tomllib.loads(cpath.read_text(encoding="utf-8", errors="replace"))
+            rustc_wrapper = str(data.get("build", {}).get("rustc-wrapper", ""))
+            if "sccache" in rustc_wrapper:
+                return True
+        except Exception:
+            try:
+                raw = cpath.read_text(encoding="utf-8", errors="replace")
+                m = re.search(
+                    r'^\s*rustc-wrapper\s*=\s*"([^"]+)"', raw, re.MULTILINE
+                )
+                if m and "sccache" in m.group(1):
+                    return True
+            except OSError:
+                continue
+
+    return False
+
+
+def emit_compiler_cache_hints(
+    build_queue: Sequence[dict],
+    conf_paths: Sequence[Path] | None = None,
+    cargo_config_path: Path | None = None,
+) -> list[str]:
+    """Print helpful ccache/sccache hints when building C/C++ or Rust AUR packages."""
+    if not get_config().get("performance", "compiler_cache_hints", True):
+        return []
+
+    needs = detect_compiler_cache_needs(build_queue)
+    if not needs:
+        return []
+
+    emitted: list[str] = []
+    if "ccache" in needs:
+        if not shutil.which("ccache"):
+            ui.console.print(
+                f"[magenta]{_('N:')}[/magenta] "
+                + _(
+                    "Building C/C++ AUR packages? Installing 'ccache' and enabling 'ccache' in BUILDENV (/etc/makepkg.conf) speeds up rebuilds."
+                ),
+                highlight=False,
+            )
+            emitted.append("install_ccache")
+        elif not is_ccache_enabled_in_makepkg(conf_paths):
+            ui.console.print(
+                f"[magenta]{_('N:')}[/magenta] "
+                + _(
+                    "'ccache' is installed but disabled in makepkg.conf. Replace '!ccache' with 'ccache' in BUILDENV to speed up C/C++ rebuilds."
+                ),
+                highlight=False,
+            )
+            emitted.append("enable_ccache")
+
+    if "sccache" in needs:
+        if not shutil.which("sccache"):
+            ui.console.print(
+                f"[magenta]{_('N:')}[/magenta] "
+                + _(
+                    "Building Rust AUR packages? Installing 'sccache' and setting RUSTC_WRAPPER=sccache speeds up Cargo rebuilds."
+                ),
+                highlight=False,
+            )
+            emitted.append("install_sccache")
+        elif not is_sccache_enabled(conf_paths, cargo_config_path):
+            ui.console.print(
+                f"[magenta]{_('N:')}[/magenta] "
+                + _(
+                    "'sccache' is installed but RUSTC_WRAPPER is not configured. Set RUSTC_WRAPPER=/usr/bin/sccache in makepkg.conf or ~/.cargo/config.toml to speed up Rust rebuilds."
+                ),
+                highlight=False,
+            )
+            emitted.append("enable_sccache")
+
+    return emitted
 
 
 def get_resolved_package_info(

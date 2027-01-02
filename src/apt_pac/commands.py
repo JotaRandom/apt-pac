@@ -1,5 +1,6 @@
 import codecs
 import errno
+import fnmatch
 import html
 import os
 import re
@@ -2204,11 +2205,127 @@ def _cmd_install(
     official_pkgs = []
     pacman_flags = []
     aur_pkgs = []
+    cached_pkgs: list[str] = []
 
     for pkg in extra_args:
         if pkg.startswith("-"):
             pacman_flags.append(pkg)
             continue
+        if "=" in pkg:
+            target_name, target_ver = pkg.split("=", 1)
+            target_name = target_name.strip()
+            target_ver = target_ver.strip()
+            if not target_name or not target_ver:
+                console.print(
+                    f"[bold red]{_('E:')}[/bold red] "
+                    f"{_('Invalid package version specification:')} {escape(pkg)}",
+                    highlight=False,
+                )
+                sys.exit(100)
+
+            cached = alpm_helper.find_cached_package(target_name, target_ver)
+            if cached is not None:
+                found_ver, cached_path = cached
+                try:
+                    local_pkg = alpm_helper.get_local_package(target_name)
+                except Exception:
+                    local_pkg = None
+                if (
+                    local_pkg is not None
+                    and aur.version_compare(found_ver, local_pkg.version) < 0
+                ):
+                    console.print(
+                        f"[bold yellow]{_('W:')}[/bold yellow] "
+                        + _(
+                            "Downgrading {pkg} ({old} -> {new}) from local cache."
+                        ).format(
+                            pkg=escape(target_name),
+                            old=escape(local_pkg.version),
+                            new=escape(found_ver),
+                        ),
+                        highlight=False,
+                    )
+                    console.print(
+                        f"[magenta]{_('N:')}[/magenta] "
+                        + _(
+                            "Arch Linux is a rolling release and downgrades/partial upgrades are unsupported; consider adding {pkg} to IgnorePkg temporarily if needed."
+                        ).format(pkg=escape(target_name)),
+                        highlight=False,
+                    )
+                else:
+                    console.print(
+                        f"[magenta]{_('N:')}[/magenta] "
+                        + _(
+                            "Using cached package '{filename}' for {pkg}={ver}."
+                        ).format(
+                            filename=escape(cached_path.name),
+                            pkg=escape(target_name),
+                            ver=escape(found_ver),
+                        ),
+                        highlight=False,
+                    )
+                cached_pkgs.append(str(cached_path))
+                continue
+
+            try:
+                sync_pkg = alpm_helper.get_package(target_name)
+            except Exception:
+                sync_pkg = None
+            if sync_pkg is not None and (
+                sync_pkg.version == target_ver
+                or (
+                    "-" not in target_ver
+                    and sync_pkg.version.rsplit("-", 1)[0] == target_ver
+                )
+            ):
+                console.print(
+                    f"[magenta]{_('N:')}[/magenta] "
+                    + _(
+                        "Version '{ver}' of '{pkg}' is the current repository version; installing from official repositories."
+                    ).format(ver=escape(target_ver), pkg=escape(target_name)),
+                    highlight=False,
+                )
+                official_pkgs.append(target_name)
+                continue
+
+            console.print(
+                f"[bold red]{_('E:')}[/bold red] "
+                + _(
+                    "Version '{ver}' for '{pkg}' was not found in the local package cache."
+                ).format(ver=escape(target_ver), pkg=escape(target_name)),
+                highlight=False,
+            )
+            console.print(
+                f"[magenta]{_('N:')}[/magenta] "
+                + _(
+                    "Arch Linux is a rolling release and repositories only keep the latest version; pkg=version installs versions available in pacman's local cache (/var/cache/pacman/pkg/)."
+                ),
+                highlight=False,
+            )
+            try:
+                available = alpm_helper.list_cached_packages(target_name)
+            except Exception:
+                available = []
+            if available:
+                unique_vers = list(dict.fromkeys(v for v, _p in available))
+                shown = unique_vers[:10]
+                if len(unique_vers) > 10:
+                    shown.append("...")
+                console.print(
+                    f"[magenta]{_('N:')}[/magenta] "
+                    + _("Available cached versions for '{pkg}':").format(
+                        pkg=escape(target_name)
+                    )
+                    + f" {escape(', '.join(shown))}",
+                    highlight=False,
+                )
+            else:
+                no_cached_msg = _("No cached versions found for '{pkg}'.").format(
+                    pkg=escape(target_name)
+                )
+                console.print(f"[dim]{no_cached_msg}[/dim]", highlight=False)
+            sys.exit(100)
+
         if aur.is_in_official_repos(pkg):
             official_pkgs.append(pkg)
         elif aur.get_aur_info([pkg]):
@@ -2252,6 +2369,35 @@ def _cmd_install(
                 f"[bold red]{_('E:')}[/bold red] {_('Unable to locate package')} {escape(pkg)}"
             )
             sys.exit(100)
+
+    if cached_pkgs and not official_pkgs and not aur_pkgs:
+        return ["pacman", "-U"] + pacman_flags + cached_pkgs, True
+
+    if cached_pkgs:
+        cache_cmd = ["pacman", "-U"] + pacman_flags + cached_pkgs
+        if is_simulation:
+            print_info(f"{_('Simulation:')} {' '.join(cache_cmd)}")
+        else:
+            if force_colors and "--color=always" not in cache_cmd:
+                cache_cmd.append("--color=always")
+            if auto_confirm and "--noconfirm" not in cache_cmd:
+                cache_cmd.append("--noconfirm")
+            if get_config().get("ui", "show_output", "apt-pac") == "pacman":
+                try:
+                    res = subprocess.run(cache_cmd)
+                except OSError as e:
+                    print_error(
+                        f"[bold red]{_('E:')}[/bold red] {_('Failed to execute pacman: ')}{escape(str(e))}"
+                    )
+                    sys.exit(1)
+                if isinstance(res.returncode, int) and res.returncode != 0:
+                    sys.exit(res.returncode)
+            else:
+                ok = run_pacman_with_apt_output(
+                    cache_cmd, show_hooks=True, auto_confirm=auto_confirm
+                )
+                if not ok:
+                    sys.exit(1)
 
     if aur_pkgs:
         if is_simulation:
@@ -2567,9 +2713,9 @@ def _cmd_policy(extra_args) -> None:
                 console.print("        100 /var/lib/pacman/local", highlight=False)
 
 
-def _cmd_apt_mark(extra_args) -> list[str] | None:
+def _cmd_apt_mark(extra_args, quiet_level: int = 0) -> list[str] | None:
     if not extra_args:
-        print_info(_("Usage: apt-mark [auto|manual|hold|unhold] [package]"))
+        print_info(_("Usage: apt-mark [auto|manual|showhold|hold|unhold] [package]"))
         return None
     sub = extra_args[0]
     pkgs = extra_args[1:]
@@ -2577,14 +2723,82 @@ def _cmd_apt_mark(extra_args) -> list[str] | None:
         return ["pacman", "-D", "--asdeps"] + pkgs
     if sub == "manual":
         return ["pacman", "-D", "--asexplicit"] + pkgs
-    if sub == "hold":
-        msg = f"[magenta]{_('N:')}[/magenta] " + _(
-            "Arch handles 'hold' via IgnorePkg in /etc/pacman.conf."
+    if sub == "showhold":
+        raw_ignored = alpm_helper.get_pacman_conf("IgnorePkg")
+        ignored = list(
+            dict.fromkeys(tok for line in raw_ignored for tok in line.split())
         )
-        print_info(msg)
-        print_info(_("Consider adding these packages to IgnorePkg manually."))
+        if pkgs:
+            ignored = [
+                p for p in ignored if any(fnmatch.fnmatchcase(p, pat) for pat in pkgs)
+            ]
+        for pkg in ignored:
+            console.print(escape(pkg), highlight=False)
+        if not ignored and quiet_level == 0:
+            console.print(
+                f"[dim]{_('No packages currently listed in IgnorePkg.')}[/dim]",
+                highlight=False,
+            )
+        if quiet_level == 0:
+            console.print(
+                f"\n[magenta]{_('N:')}[/magenta] "
+                + _(
+                    "Arch Linux uses IgnorePkg in /etc/pacman.conf instead of a hold flag; partial upgrades are unsupported."
+                ),
+                highlight=False,
+            )
         return None
-    print_info(f"{_('Subcommand ')}{sub}{_(' not yet implemented.')}")
+    if sub == "hold":
+        console.print(
+            f"[magenta]{_('N:')}[/magenta] "
+            + _(
+                "Arch Linux handles 'hold' via IgnorePkg in /etc/pacman.conf (pacman has no native hold flag)."
+            ),
+            highlight=False,
+        )
+        if pkgs:
+            joined = escape(" ".join(pkgs))
+            msg_add = escape(
+                _("under [options] in /etc/pacman.conf (or pass --ignore for a single upgrade).")
+            )
+            console.print(
+                f"   {_('Add')} [bold]IgnorePkg = {joined}[/bold] {msg_add}",
+                highlight=False,
+            )
+        else:
+            msg_edit = escape(
+                _("Edit /etc/pacman.conf and add packages to IgnorePkg under [options].")
+            )
+            console.print(f"   {msg_edit}", highlight=False)
+        console.print(
+            f"[bold yellow]{_('W:')}[/bold yellow] "
+            + _(
+                "Partial upgrades are unsupported on Arch Linux; avoid ignoring core libraries."
+            ),
+            highlight=False,
+        )
+        return None
+    if sub == "unhold":
+        console.print(
+            f"[magenta]{_('N:')}[/magenta] "
+            + _(
+                "Arch Linux handles 'unhold' by removing packages from IgnorePkg in /etc/pacman.conf."
+            ),
+            highlight=False,
+        )
+        if pkgs:
+            joined = escape(" ".join(pkgs))
+            msg_rm = escape(_("from IgnorePkg under [options] in /etc/pacman.conf."))
+            console.print(
+                f"   {_('Remove')} [bold]{joined}[/bold] {msg_rm}",
+                highlight=False,
+            )
+        hint = _(
+            "Use 'apt-pac apt-mark showhold' to list currently ignored packages."
+        )
+        console.print(f"[dim]{escape(hint)}[/dim]", highlight=False)
+        return None
+    print_info(f"{_('Subcommand ')}{escape(sub)}{_(' not yet implemented.')}")
     return None
 
 
@@ -3896,7 +4110,15 @@ def execute_command(apt_cmd, extra_args):
         )
 
     # Handle privilege check (Strict APT style) - skip in simulation mode
-    if apt_cmd in NEED_SUDO and os.getuid() != 0 and not is_simulation:
+    is_readonly_apt_mark = apt_cmd == "apt-mark" and (
+        not extra_args or extra_args[0] in ("showhold", "hold", "unhold")
+    )
+    if (
+        apt_cmd in NEED_SUDO
+        and not is_readonly_apt_mark
+        and os.getuid() != 0
+        and not is_simulation
+    ):
         if apt_cmd == "update":
             console.print(
                 f"[red]{_('E:')}[/red] {_('Could not open lock file /var/lib/pacman/db.lck - open (13: Permission denied)')}"
@@ -3956,7 +4178,7 @@ def execute_command(apt_cmd, extra_args):
         _cmd_policy(extra_args)
         return
     elif apt_cmd == "apt-mark":
-        pacman_cmd = _cmd_apt_mark(extra_args)
+        pacman_cmd = _cmd_apt_mark(extra_args, quiet_level=quiet_level)
         if pacman_cmd is None:
             return
     elif apt_cmd == "check":
@@ -4036,7 +4258,7 @@ def execute_command(apt_cmd, extra_args):
         )
         if is_simulation:
             if is_local_install:
-                print_info(f"{_('Simulation:')} pacman -U {' '.join(extra_args)}")
+                print_info(f"{_('Simulation:')} {' '.join(resolved_cmd)}")
             else:
                 show_summary(apt_cmd, summary_targets, auto_confirm=True)
             return

@@ -61,3 +61,6 @@ locale_dir = ""
 [performance]
 # Time to live for AUR RPC cache in minutes (0 = disable cache)
 rpc_cache_ttl = 30
+
+# Suggest ccache/sccache when building C/C++ or Rust AUR packages without a compiler cache
+compiler_cache_hints = true

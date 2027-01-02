@@ -30,7 +30,7 @@ _apt_pac_completion() {
             return 0
             ;;
         apt-mark)
-            COMPREPLY=( $(compgen -W "auto manual" -- ${cur}) )
+            COMPREPLY=( $(compgen -W "auto manual showhold hold unhold" -- ${cur}) )
             return 0
             ;;
         apt-key|key)

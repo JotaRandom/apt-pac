@@ -97,6 +97,10 @@ verbosity = 1
 
 [tools]
 privilege_tool = "auto"  # Options: run0, doas, sudo, or auto
+
+[performance]
+rpc_cache_ttl = 30
+compiler_cache_hints = true  # Suggest ccache/sccache for AUR builds
 ```
 
 ## License

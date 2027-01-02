@@ -46,6 +46,7 @@ DEFAULT_CONFIG = {
     },
     "performance": {
         "rpc_cache_ttl": 30,  # minutes
+        "compiler_cache_hints": True,
     }
 }
 
@@ -112,6 +113,9 @@ locale_dir = ""
 [performance]
 # Time to live for AUR RPC cache in minutes (0 = disable cache)
 rpc_cache_ttl = 30
+
+# Suggest ccache/sccache when building C/C++ or Rust AUR packages without a compiler cache
+compiler_cache_hints = true
 """
 
 def _get_config_dir() -> Path | None:
@@ -359,6 +363,12 @@ class Config:
                     config["performance"]["rpc_cache_ttl"] = DEFAULT_CONFIG[
                         "performance"
                     ]["rpc_cache_ttl"]
+            if "compiler_cache_hints" in config["performance"] and not isinstance(
+                config["performance"]["compiler_cache_hints"], bool
+            ):
+                config["performance"]["compiler_cache_hints"] = DEFAULT_CONFIG[
+                    "performance"
+                ]["compiler_cache_hints"]
 
         return True
 
