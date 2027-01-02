@@ -3,6 +3,7 @@
 import errno
 import io
 import os
+import re
 import subprocess
 import types
 from unittest.mock import MagicMock, patch
@@ -21,6 +22,7 @@ def _con(width=100, is_tty=False):
         width=width,
         force_terminal=is_tty,
         no_color=True,
+        color_system=None,
     )
     return c, buf
 
@@ -236,7 +238,7 @@ class TestSyncDatabases:
             commands.sync_databases(quiet=0, include_aur=True)
             reset_mock.assert_called_once()
 
-        out = buf.getvalue()
+        out = re.sub(r"\x1b\[[0-9;]*m", "", buf.getvalue())
         assert "E:" in out and "W:" in out
         assert "Hit:1" in out and "AUR" in out
 
