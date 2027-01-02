@@ -638,6 +638,7 @@ def show_help():
         ("check", _("verify package database and system integrity")),
         ("pkgnames", _("list all available package names")),
         ("stats", _("show package statistics")),
+        ("history, log", _("view pacman package history and change analytics")),
         ("dotty", _("generate dependency graph in GraphViz format")),
         ("madison", _("show available versions of a package")),
         ("config", _("display pacman configuration")),

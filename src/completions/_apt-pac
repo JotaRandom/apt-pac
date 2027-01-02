@@ -28,6 +28,8 @@ _apt_pac() {
         'clean:Remove cached packages'
         'autoclean:Remove old cached packages'
         'stats:Show package statistics'
+        'history:Show pacman package history and change analytics'
+        'log:Alias for history'
         'edit-sources:Edit pacman.conf'
         'config:Display pacman configuration'
         'config-diff:Review and diff .pacnew/.pacsave config files'
@@ -64,6 +66,8 @@ _apt_pac() {
         '--aur-only[Only AUR]'
         '--devel[Check AUR VCS (-git/-svn/-hg) packages for upstream updates]'
         '--no-devel[Skip upstream checks for AUR VCS packages]'
+        '(-t --target-release --default-release)'{-t,--target-release,--default-release}'[APT pinning compatibility note]:repo'
+        '--no-log[Do not write this command to history.log]'
         '(-v --version)'{-v,--version}'[Show version]'
         '(-h --help)'{-h,--help}'[Show help]'
     )
@@ -102,6 +106,9 @@ _apt_pac() {
                     ;;
                 list)
                     _arguments '--installed' '--upgradable' '--manual-installed' '--all-versions' '--repo'
+                    ;;
+                history|log)
+                    _arguments '-n[Max entries]:count' '--limit=[Max entries]:count' '--stats[Show change analytics]' '--analytics[Show change analytics]' '--commands[Show apt-pac command log]'
                     ;;
                 *)
                     ;;

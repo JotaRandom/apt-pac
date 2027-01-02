@@ -62,6 +62,12 @@ def parse_args(argv=None):
         if tok.startswith("--version="):
             _print_version(tok.split("=", 1)[1])
         leading_flags.append(tok)
+        if (
+            tok in ("-t", "--target-release", "--default-release")
+            and len(tokens) >= 2
+            and not tokens[0].startswith("-")
+        ):
+            leading_flags.append(tokens.pop(0))
 
     if not tokens:
         from .ui import show_help

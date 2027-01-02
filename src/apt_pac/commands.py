@@ -118,6 +118,8 @@ COMMAND_MAP = {
     "showsrc": ["showsrc"],  # Placeholder for ABS+AUR
     "help": ["help"],  # Show package manpage
     "news": ["news"],  # Show Arch Linux news
+    "history": ["history"],  # Show pacman/apt-pac history & analytics
+    "log": ["history"],  # Alias for history
     # Easter Eggs
     "moo": [],
     "pacman": [],
@@ -2935,6 +2937,169 @@ def _cmd_pkgnames(extra_args, quiet_level) -> None:
         print_columnar_list(all_formatted, "default")
 
 
+def _cmd_history(extra_args, config, quiet_level: int = 0) -> None:
+    """Show pacman.log package history, change analytics, or apt-pac command log."""
+    if "-h" in extra_args or "--help" in extra_args:
+        console.print(
+            f"[bold]{_('Usage:')}[/bold] apt-pac history|log \\[{_('options')}] \\[{_('pattern')}...]"
+        )
+        console.print(f"\n[bold]{_('Options:')}[/bold]")
+        opts_table = Table.grid(padding=(0, 2))
+        opts_table.add_column(style="bold green", no_wrap=True)
+        opts_table.add_column(overflow="fold")
+        opts_table.add_row(
+            "-n, --limit=<N>",
+            _("Maximum number of entries to display (default: 20)"),
+        )
+        opts_table.add_row(
+            "--stats, --analytics",
+            _("Show summary counts and most frequently changed packages"),
+        )
+        opts_table.add_row(
+            "--commands",
+            _("Show apt-pac command history log instead of pacman.log"),
+        )
+        console.print(Padding(opts_table, (0, 0, 0, 2)))
+        return
+
+    from collections import Counter
+    import fnmatch
+
+    from . import logger
+
+    limit = 20
+    show_stats = False
+    show_commands = False
+    patterns: list[str] = []
+
+    i = 0
+    while i < len(extra_args):
+        arg = extra_args[i]
+        if arg in ("--stats", "--analytics"):
+            show_stats = True
+        elif arg == "--commands":
+            show_commands = True
+        elif arg.startswith("--limit="):
+            try:
+                limit = max(1, int(arg.split("=", 1)[1]))
+            except ValueError:
+                limit = 20
+        elif arg in ("-n", "--limit") and i + 1 < len(extra_args):
+            i += 1
+            try:
+                limit = max(1, int(extra_args[i]))
+            except ValueError:
+                limit = 20
+        elif not arg.startswith("-"):
+            patterns.append(arg)
+        i += 1
+
+    if show_commands:
+        if not config.get("logging", "enabled", True) and quiet_level == 0:
+            console.print(
+                f"[magenta]{_('N:')}[/magenta] "
+                + _(
+                    "Command logging is currently disabled ([logging] enabled = false)."
+                ),
+                highlight=False,
+            )
+        log_path, lines = logger.read_command_history(config=config)
+        if patterns:
+            lines = [
+                ln
+                for ln in lines
+                if any(fnmatch.fnmatchcase(ln, f"*{pat}*") for pat in patterns)
+            ]
+        if not lines:
+            console.print(
+                f"[dim]{_('No command history entries found.')}[/dim]",
+                highlight=False,
+            )
+            return
+        if quiet_level == 0 and log_path is not None:
+            console.print(
+                f"[bold]{_('Command history:')}[/bold] [dim]{escape(str(log_path))}[/dim]",
+                highlight=False,
+            )
+        for line in lines[-limit:]:
+            console.print(escape(line), highlight=False)
+        return
+
+    events = logger.parse_pacman_log(config=config)
+    if patterns:
+        events = [
+            ev
+            for ev in events
+            if any(fnmatch.fnmatchcase(ev.package, pat) for pat in patterns)
+        ]
+
+    if not events:
+        console.print(
+            f"[dim]{_('No package history found.')}[/dim]",
+            highlight=False,
+        )
+        return
+
+    if show_stats:
+        action_counts = Counter(ev.action for ev in events)
+        pkg_counts = Counter(ev.package for ev in events)
+        day_counts = Counter(ev.timestamp[:10] for ev in events if len(ev.timestamp) >= 10)
+
+        console.print(f"\n[bold]{_('Change Analytics:')}[/bold] ({len(events)} {_('events')})\n")
+        summary_fields = [
+            (_("Installed"), str(action_counts.get("installed", 0))),
+            (_("Upgraded"), str(action_counts.get("upgraded", 0))),
+            (_("Removed"), str(action_counts.get("removed", 0))),
+            (_("Downgraded"), str(action_counts.get("downgraded", 0))),
+            (_("Reinstalled"), str(action_counts.get("reinstalled", 0))),
+        ]
+        ui.print_kv_fields(summary_fields, indent=2)
+
+        top_pkgs = pkg_counts.most_common(5)
+        if top_pkgs:
+            console.print(f"\n[bold]{_('Most changed packages:')}[/bold]")
+            for pkg_name, cnt in top_pkgs:
+                console.print(
+                    f"  [green]{escape(pkg_name)}[/green]: {cnt}",
+                    highlight=False,
+                )
+
+        recent_days = sorted(day_counts.items(), reverse=True)[:5]
+        if recent_days:
+            console.print(f"\n[bold]{_('Recent active dates:')}[/bold]")
+            for day, cnt in recent_days:
+                console.print(
+                    f"  [cyan]{escape(day)}[/cyan]: {cnt}",
+                    highlight=False,
+                )
+        return
+
+    recent = events[-limit:]
+    action_styles = {
+        "installed": "green",
+        "upgraded": "cyan",
+        "removed": "red",
+        "downgraded": "yellow",
+        "reinstalled": "blue",
+    }
+    table = Table(show_header=True, box=None, padding=(0, 2), pad_edge=False)
+    table.add_column(_("Date"), style="dim", no_wrap=True)
+    table.add_column(_("Action"), no_wrap=True)
+    table.add_column(_("Package"), style="bold", no_wrap=True)
+    table.add_column(_("Version"), overflow="fold")
+
+    for ev in recent:
+        style = action_styles.get(ev.action, "")
+        table.add_row(
+            escape(ev.timestamp),
+            f"[{style}]{escape(ev.action)}[/{style}]" if style else escape(ev.action),
+            escape(ev.package),
+            escape(ev.version),
+        )
+
+    console.print(Padding(table, (0, 0, 0, 0)), highlight=False)
+
+
 def _cmd_stats() -> None:
     console.print(f"\n[bold]{_('Package Statistics:')}[/bold]\n")
 
@@ -3901,10 +4066,19 @@ def _cmd_exec_transaction(
 
 
 def execute_command(apt_cmd, extra_args):
-    # Log the action system-wide
-    from . import logger
+    # Handle --no-log before recording command history
+    no_log = "--no-log" in extra_args
+    if no_log:
+        extra_args = [a for a in extra_args if a != "--no-log"]
 
-    logger.log_action(apt_cmd, extra_args)
+    # Get configuration for flag defaults
+    config = get_config()
+
+    # Log the action unless disabled via --no-log or [logging] enabled = false
+    if not no_log:
+        from . import logger
+
+        logger.log_action(apt_cmd, extra_args, config=config)
 
     if apt_cmd not in COMMAND_MAP:
         import difflib
@@ -3924,9 +4098,6 @@ def execute_command(apt_cmd, extra_args):
                 f"[red]{_('E:')}[/red] {_('Invalid operation ')}{escape(str(apt_cmd))}"
             )
         sys.exit(1)
-
-    # Get configuration for flag defaults
-    config = get_config()
 
     # Parse global flags early (before processing commands)
     auto_confirm = False
@@ -3982,6 +4153,30 @@ def execute_command(apt_cmd, extra_args):
             aur_by = arg.split("=", 1)[1]
             extra_args.remove(arg)
 
+    # Parse APT pinning flags (-t / --target-release / --default-release)
+    pin_target: str | None = None
+    has_pin_flag = False
+    cleaned_args: list[str] = []
+    idx = 0
+    while idx < len(extra_args):
+        arg = extra_args[idx]
+        if arg in ("-t", "--target-release", "--default-release"):
+            has_pin_flag = True
+            if idx + 1 < len(extra_args) and not extra_args[idx + 1].startswith("-"):
+                pin_target = extra_args[idx + 1]
+                idx += 2
+                continue
+            idx += 1
+            continue
+        if arg.startswith(("-t=", "--target-release=", "--default-release=")):
+            has_pin_flag = True
+            pin_target = arg.split("=", 1)[1]
+            idx += 1
+            continue
+        cleaned_args.append(arg)
+        idx += 1
+    extra_args = cleaned_args
+
     # Apply config verbosity if not overridden
     config_verbosity = config.get("ui", "verbosity", 1)
     if quiet_level == 0 and not verbose:
@@ -3989,6 +4184,34 @@ def execute_command(apt_cmd, extra_args):
             quiet_level = 2
         elif config_verbosity >= 2:
             verbose = True
+
+    if has_pin_flag and quiet_level < 2:
+        example_repo = pin_target.strip() if pin_target and pin_target.strip() else "extra"
+        console.print(
+            f"[magenta]{_('N:')}[/magenta] "
+            + _(
+                "Arch Linux does not use APT-style pinning (-t / --target-release)."
+            ),
+            highlight=False,
+        )
+        console.print(
+            "   "
+            + escape(
+                _(
+                    "Repository priority is controlled by the order of [repo] sections in /etc/pacman.conf."
+                )
+            ),
+            highlight=False,
+        )
+        console.print(
+            "   "
+            + escape(
+                _(
+                    "To install from a specific repository, use 'repo/package' syntax (e.g. apt-pac install {repo}/<pkg>)."
+                ).format(repo=example_repo)
+            ),
+            highlight=False,
+        )
 
     # Apply force_colors config (do not pollute extra_args; apply to pacman commands later)
     force_colors = config.get("ui", "force_colors", False)
@@ -4220,6 +4443,9 @@ def execute_command(apt_cmd, extra_args):
         return
     elif apt_cmd == "stats":
         _cmd_stats()
+        return
+    elif apt_cmd in ("history", "log"):
+        _cmd_history(extra_args, config, quiet_level=quiet_level)
         return
     elif apt_cmd == "news":
         _cmd_news()

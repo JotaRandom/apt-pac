@@ -253,23 +253,41 @@ class TestLogger:
         orig_exists = Path.exists
 
         def fake_exists(self):
-            if str(self) in ("/var/log", "/var/log/apt-pac.log"):
+            if str(self) in ("/var/log", "/var/log/apt-pac", "/var/log/apt-pac/history.log", "/var/log/apt-pac.log"):
                 return True
             return orig_exists(self)
 
         monkeypatch.setattr(Path, "exists", fake_exists)
-        assert logger.setup_logger() == Path("/var/log/apt-pac.log")
+        monkeypatch.setattr(Path, "mkdir", lambda *a, **kw: None)
+        assert logger.setup_logger() == Path("/var/log/apt-pac/history.log")
 
-        # Non-root with writable existing file
+        # Non-root with writable /var/log/apt-pac/history.log
         monkeypatch.setattr(os, "getuid", lambda: 1000)
+        monkeypatch.setattr(os, "access", lambda p, mode: str(p) == "/var/log/apt-pac/history.log")
+        assert logger.setup_logger() == Path("/var/log/apt-pac/history.log")
+
+        # Non-root with writable /var/log/apt-pac dir
+        def exists_preferred_dir(self):
+            if str(self) in ("/var/log", "/var/log/apt-pac"):
+                return True
+            if str(self) == "/var/log/apt-pac/history.log":
+                return False
+            return orig_exists(self)
+
+        monkeypatch.setattr(Path, "exists", exists_preferred_dir)
+        monkeypatch.setattr(os, "access", lambda p, mode: str(p) == "/var/log/apt-pac")
+        assert logger.setup_logger() == Path("/var/log/apt-pac/history.log")
+
+        # Non-root with writable legacy existing file
+        monkeypatch.setattr(Path, "exists", fake_exists)
         monkeypatch.setattr(os, "access", lambda p, mode: str(p) == "/var/log/apt-pac.log")
         assert logger.setup_logger() == Path("/var/log/apt-pac.log")
 
-        # Non-root with writable parent dir and non-existing file
+        # Non-root with writable parent dir and non-existing legacy file
         def exists_only_dir(self):
             if str(self) == "/var/log":
                 return True
-            if str(self) == "/var/log/apt-pac.log":
+            if str(self) in ("/var/log/apt-pac", "/var/log/apt-pac/history.log", "/var/log/apt-pac.log"):
                 return False
             return orig_exists(self)
 
@@ -300,11 +318,11 @@ class TestLogger:
 
     def test_log_action_branches(self, tmp_path, monkeypatch):
         # None log path returns cleanly
-        monkeypatch.setattr(logger, "setup_logger", lambda: None)
+        monkeypatch.setattr(logger, "setup_logger", lambda config=None: None)
         logger.log_action("update", [])
 
         log_file = tmp_path / "history.log"
-        monkeypatch.setattr(logger, "setup_logger", lambda: log_file)
+        monkeypatch.setattr(logger, "setup_logger", lambda config=None: log_file)
         monkeypatch.setenv("SUDO_USER", "alice")
         monkeypatch.setattr("getpass.getuser", lambda: "root")
         logger.log_action("install", ["vim"])
@@ -524,6 +542,11 @@ class TestConfig:
                 "rpc_cache_ttl": False,
                 "compiler_cache_hints": "yes",
             },
+            "logging": {
+                "enabled": "yes",
+                "log_file": 123,
+                "pacman_log": [],
+            },
         }
         assert c._validate_config(invalid) is True
         assert invalid["ui"]["show_output"] == "apt-pac"
@@ -538,6 +561,9 @@ class TestConfig:
         assert invalid["defaults"]["check_vcs_updates"] is True
         assert invalid["performance"]["rpc_cache_ttl"] == 30
         assert invalid["performance"]["compiler_cache_hints"] is True
+        assert invalid["logging"]["enabled"] is True
+        assert invalid["logging"]["log_file"] == ""
+        assert invalid["logging"]["pacman_log"] == "/var/log/pacman.log"
 
         # _try_create_dir OSError branch
         monkeypatch.setattr(Path, "mkdir", MagicMock(side_effect=OSError("denied")))

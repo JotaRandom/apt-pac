@@ -47,7 +47,12 @@ DEFAULT_CONFIG = {
     "performance": {
         "rpc_cache_ttl": 30,  # minutes
         "compiler_cache_hints": True,
-    }
+    },
+    "logging": {
+        "enabled": True,
+        "log_file": "",
+        "pacman_log": "/var/log/pacman.log",
+    },
 }
 
 DEFAULT_CONFIG_TOML = """# apt-pac Configuration File
@@ -116,6 +121,18 @@ rpc_cache_ttl = 30
 
 # Suggest ccache/sccache when building C/C++ or Rust AUR packages without a compiler cache
 compiler_cache_hints = true
+
+[logging]
+# Enable or disable saving apt-pac command history logs
+enabled = true
+
+# Custom log file path (empty = auto-detect:
+# /var/log/apt-pac/history.log -> /var/log/apt-pac.log ->
+# /run/log/apt-pac.log -> $XDG_STATE_HOME/apt-pac/history.log)
+log_file = ""
+
+# Path to pacman's log file (used by 'apt-pac history' / analytics)
+pacman_log = "/var/log/pacman.log"
 """
 
 def _get_config_dir() -> Path | None:
@@ -369,6 +386,17 @@ class Config:
                 config["performance"]["compiler_cache_hints"] = DEFAULT_CONFIG[
                     "performance"
                 ]["compiler_cache_hints"]
+
+        if "logging" in config and isinstance(config["logging"], dict):
+            if "enabled" in config["logging"] and not isinstance(
+                config["logging"]["enabled"], bool
+            ):
+                config["logging"]["enabled"] = DEFAULT_CONFIG["logging"]["enabled"]
+            for skey in ("log_file", "pacman_log"):
+                if skey in config["logging"] and not isinstance(
+                    config["logging"][skey], str
+                ):
+                    config["logging"][skey] = DEFAULT_CONFIG["logging"][skey]
 
         return True
 

@@ -2,7 +2,7 @@
 
 pkgname=apt-pac-git
 _pkgname=apt-pac
-pkgver=2027.01.02.r159.bcb3d60
+pkgver=2027.01.02.r160.0c1b641
 pkgrel=1
 pkgdesc="An APT-style wrapper for pacman with APT-like output"
 arch=('any')
@@ -72,6 +72,9 @@ package() {
   
   # Install global configuration
   install -Dm644 config.toml "$pkgdir/etc/apt-pac/config.toml"
+
+  # Create system log directory
+  install -dm755 "$pkgdir/var/log/apt-pac"
 
   # Install manpage
   install -Dm644 src/man/apt-pac.8 "$pkgdir/usr/share/man/man8/apt-pac.8"

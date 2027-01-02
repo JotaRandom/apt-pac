@@ -383,10 +383,23 @@ Update/Upgrade only packages from official repositories.
 .B \-\-aur, \-\-aur\-only
 Update/Upgrade only packages from the AUR.
 .TP
+.B \-t, \-\-target\-release, \-\-default\-release \fIREPO\fR
+APT compatibility flag. Prints a short note explaining that Arch Linux does not use numeric pinning; repository priority follows the order of [repo] sections in \fI/etc/pacman.conf\fR, and individual packages can be selected with \fIrepo/package\fR.
+.TP
+.B \-\-no\-log
+Disable writing the command to the apt-pac history log for this invocation.
+.TP
 .B \-h, \-\-help
 Display help message and exit.
 
 .SH FILES
+.TP
+.B history\fR, \fBlog \fI[options]\fR \fI[PATTERN]\fR...
+(/var/log/pacman.log and apt-pac history.log)
+.br
+Display recent package changes from \fI/var/log/pacman.log\fR, change analytics, or the \fBapt-pac\fR command log.
+.br
+Options: \fB-n\fR/\fB--limit=<N>\fR (default 20), \fB--stats\fR/\fB--analytics\fR (counts per action, most changed packages, and recent active dates), \fB--commands\fR (inspect \fBapt-pac\fR command history log), and \fB-h\fR/\fB--help\fR (quick help).
 .TP
 .I /etc/apt-pac/config.toml
 Global configuration file for apt-pac. Installed with the package and contains system-wide defaults.
@@ -396,6 +409,12 @@ User-specific configuration file. Auto-created on first run with default values.
 .TP
 .I ~/.cache/apt-pac/sources/abs/
 Cache directory for downloaded source packages from official repositories.
+.TP
+.I /var/log/apt-pac/history.log
+System-wide command history log created when running as root (falls back to \fI~/.local/state/apt-pac/history.log\fR for regular users). Can be customized or disabled via \fI[logging]\fR (\fIenabled = false\fR) in \fIconfig.toml\fR.
+.TP
+.I /var/log/pacman.log
+Pacman ALPM transaction log read by \fBapt-pac history\fR / \fBlog\fR.
 
 .SH CONFIGURATION
 apt-pac uses a hierarchical configuration system with TOML format:
@@ -406,7 +425,7 @@ apt-pac uses a hierarchical configuration system with TOML format:
 .B User config:
 ~/.config/apt-pac/config.toml (overrides global settings)
 
-Configuration values include UI preferences, verbosity levels, safeguard thresholds, and cache directory locations. See the config.toml file for available options.
+Configuration values include UI preferences, verbosity levels, safeguard thresholds, cache directory locations, and logging controls (\fI[logging]\fR: \fIenabled\fR, \fIlog_file\fR, \fIpacman_log\fR). See the config.toml file for available options.
 
 .SH EXAMPLES
 .TP

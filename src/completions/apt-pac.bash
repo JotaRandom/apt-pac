@@ -8,12 +8,12 @@ _apt_pac_completion() {
 
     commands="update upgrade dist-upgrade full-upgrade install reinstall remove purge autoremove \
               search show list depends rdepends policy madison source build-dep showsrc \
-              check clean autoclean stats edit-sources config file-search changelog scripts \
+              check clean autoclean stats history log edit-sources config file-search changelog scripts \
               apt-mark mark pkgnames dotty apt-key key add-repository download help news moo pacman config-diff pacdiff"
 
     opts="-h --help -v --version -y --yes --assume-yes -q --quiet --verbose -s --simulate --dry-run \
           --download-only -f --fix-broken --no-install-recommends --only-upgrade --official --aur --aur-only \
-          --devel --no-devel"
+          --devel --no-devel -t --target-release --default-release --no-log"
 
     case "${prev}" in
         install|reinstall|remove|purge|show|depends|rdepends|policy|madison|source|build-dep|showsrc|file-search|changelog|scripts|dotty|download)
@@ -39,6 +39,10 @@ _apt_pac_completion() {
             ;;
         list)
             COMPREPLY=( $(compgen -W "--installed --upgradable --manual-installed --all-versions --repo" -- ${cur}) )
+            return 0
+            ;;
+        history|log)
+            COMPREPLY=( $(compgen -W "-n --limit --stats --analytics --commands" -- ${cur}) )
             return 0
             ;;
         search)

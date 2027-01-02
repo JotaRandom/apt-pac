@@ -64,3 +64,15 @@ rpc_cache_ttl = 30
 
 # Suggest ccache/sccache when building C/C++ or Rust AUR packages without a compiler cache
 compiler_cache_hints = true
+
+[logging]
+# Enable or disable saving apt-pac command history logs
+enabled = true
+
+# Custom log file path (empty = auto-detect:
+# /var/log/apt-pac/history.log -> /var/log/apt-pac.log ->
+# /run/log/apt-pac.log -> $XDG_STATE_HOME/apt-pac/history.log)
+log_file = ""
+
+# Path to pacman's log file (used by 'apt-pac history' / analytics)
+pacman_log = "/var/log/pacman.log"

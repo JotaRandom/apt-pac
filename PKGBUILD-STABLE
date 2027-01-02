@@ -55,6 +55,9 @@ package() {
   # Install global configuration
   install -Dm644 config.toml "$pkgdir/etc/apt-pac/config.toml"
 
+  # Create system log directory
+  install -dm755 "$pkgdir/var/log/apt-pac"
+
   # Install manpage
   install -Dm644 src/man/apt-pac.8 "$pkgdir/usr/share/man/man8/apt-pac.8"
 
